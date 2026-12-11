@@ -1,0 +1,22 @@
+Categories:
+  - System
+  - Utility
+License: AGPL-3.0-or-later
+AuthorName: Saurabh Kumar Goel
+SourceCode: https://github.com/Saurabhkumargoel/madhu-assistant
+IssueTracker: https://github.com/Saurabhkumargoel/madhu-assistant/issues
+Changelog: https://github.com/Saurabhkumargoel/madhu-assistant/releases
+
+AutoName: Madhu Assistant
+Summary: Thin modular Android assistant hub with zero bundled models and plugin IPC.
+
+RepoType: git
+Repo: https://github.com/Saurabhkumargoel/madhu-assistant.git
+
+Builds:
+  # Planned F-Droid build entry once 1.0.0 is released.
+
+AutoUpdateMode: Version v%v
+UpdateCheckMode: Tags ^v[1-9]\d*\.\d+\.\d+$
+CurrentVersion: 0.1.0-dev.1
+CurrentVersionCode: 101

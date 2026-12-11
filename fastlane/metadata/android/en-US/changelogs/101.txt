@@ -1,0 +1,5 @@
+Madhu Assistant v0.1.0-dev.1
+* Initial dev release as a thin VoiceInteractionService hub with zero bundled models.
+* Auto-discovers madhu-qr, madhu-stt, madhumangal, and 3rd-party plugins via madhu-contract.
+* Streams screenshots via openPipeHelper and falls back silently to system STT when offline plugins are absent.
+* Added In-App Suggestions Box with zero-permission mailto: trigger.

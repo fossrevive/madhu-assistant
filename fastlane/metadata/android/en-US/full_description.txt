@@ -1,0 +1,8 @@
+Madhu Assistant is a lightweight (~2-4 MB) VoiceInteractionService hub licensed under AGPL-3.0-or-later.
+
+Key features:
+* Zero Bundled Models & Zero INTERNET: Acts purely as a modular orchestrator.
+* Zero-PR Plugin Discovery: Automatically detects madhu-qr, madhu-stt, Madhumangal, and compatible third-party plugins via manifest metadata.
+* Deterministic Voice Routing: Prefers external madhu-stt, then Madhumangal fallback, with silent system SpeechRecognizer fallback.
+* Zero-Binder-Cap Screen QR Handoff: Streams VoiceInteractionSession screenshots over ContentProvider.openPipeHelper.
+* In-App Suggestions Box: Zero-permission mailto:, Telegram, and GitHub feedback handoff.

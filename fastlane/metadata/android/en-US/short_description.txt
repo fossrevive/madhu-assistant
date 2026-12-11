@@ -1,0 +1,1 @@
+Thin modular Android assistant hub with zero bundled models and plugin IPC.
