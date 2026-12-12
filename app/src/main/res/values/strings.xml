@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="hub_subtitle">Thin VoiceInteractionService Hub (Zero Bundled Models)</string>
+    <string name="accessibility_service_label">Madhu Screen Reader (Opt-In)</string>
+    <string name="accessibility_service_description">Optional fallback to read active window text or capture protected screens (such as App Info) only when standard screen reading fails. Off by default.</string>
 </resources>

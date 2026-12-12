@@ -5,6 +5,8 @@
 
 package com.madhumangal.assistant
 
+import android.app.assist.AssistContent
+import android.app.assist.AssistStructure
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -15,8 +17,6 @@ import android.os.Looper
 import android.service.voice.VoiceInteractionService
 import android.service.voice.VoiceInteractionSession
 import android.service.voice.VoiceInteractionSessionService
-import android.speech.RecognitionService
-import android.speech.SpeechRecognizer
 import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
@@ -42,11 +42,16 @@ class MadhuVoiceInteractionSession(context: Context) : VoiceInteractionSession(c
     private var slotsContainer: LinearLayout? = null
     private var statusView: TextView? = null
     private var attachScreenSwitch: Switch? = null
+    private var accessibilitySettingsBtn: Button? = null
     private var shizukuScreencapBtn: Button? = null
 
     private var latestScreenshot: Bitmap? = null
     private var latestShizukuPngBytes: ByteArray? = null
     private var latestPipeUri: Uri? = null
+    private var latestAssistText: String? = null
+    private var latestAccessibilityText: String? = null
+    private var escalationRunnable: Runnable? = null
+    private var escalationTriggered = false
     private var attachScreenEnabled: Boolean = repository.isAttachScreenEnabled()
 
     private val coordinator = ExternalLaunchCoordinator(
@@ -55,7 +60,7 @@ class MadhuVoiceInteractionSession(context: Context) : VoiceInteractionSession(c
             hide()
         },
         launchTier1Or2 = { slot -> launchTier1Or2Slot(slot) },
-        shizukuBridgeProvider = { ShizukuAssistantBridge() },
+        shizukuBridgeProvider = { ShizukuAssistantBridge.forContext(context) },
         ownPackageName = context.packageName,
     )
 
@@ -103,6 +108,12 @@ class MadhuVoiceInteractionSession(context: Context) : VoiceInteractionSession(c
             }
         }
 
+        accessibilitySettingsBtn = Button(context).apply {
+            text = "Enable Madhu Accessibility (Settings)"
+            visibility = View.GONE
+            setOnClickListener { openAccessibilitySettings() }
+        }
+
         shizukuScreencapBtn = Button(context).apply {
             text = "Capture Screen (Shizuku Fallback)"
             visibility = View.GONE
@@ -120,17 +131,14 @@ class MadhuVoiceInteractionSession(context: Context) : VoiceInteractionSession(c
         val openHubBtn = Button(context).apply {
             text = "Manage Slots"
             setOnClickListener {
-                overlayRoot?.visibility = View.GONE
-                val intent = Intent(context, MainActivity::class.java)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                runCatching { startAssistantActivity(intent) }.onFailure { context.startActivity(intent) }
-                hide()
+                launchIntentAndHide(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
         }
 
         root.addView(headerRow)
         root.addView(statusView)
         root.addView(attachScreenSwitch)
+        root.addView(accessibilitySettingsBtn)
         root.addView(shizukuScreencapBtn)
         root.addView(slotsContainer)
         root.addView(scanQrBtn)
@@ -143,6 +151,7 @@ class MadhuVoiceInteractionSession(context: Context) : VoiceInteractionSession(c
         super.onShow(args, showFlags)
         AssistantProxyActivity.onExternalClosedCallback = { coordinator.onExternalClosed() }
         coordinator.onSessionReshow()
+        resetScreenCaptureState()
         attachScreenEnabled = repository.isAttachScreenEnabled()
         attachScreenSwitch?.isChecked = attachScreenEnabled
         overlayRoot?.visibility = View.VISIBLE
@@ -153,31 +162,65 @@ class MadhuVoiceInteractionSession(context: Context) : VoiceInteractionSession(c
         super.onHide()
         overlayRoot?.visibility = View.GONE
         coordinator.onSystemHide()
+        resetScreenCaptureState()
+    }
+
+    private fun resetScreenCaptureState() {
+        cancelPendingEscalation()
         latestScreenshot = null
         latestShizukuPngBytes = null
         latestPipeUri = null
+        latestAssistText = null
+        latestAccessibilityText = null
+        escalationTriggered = false
+        accessibilitySettingsBtn?.visibility = View.GONE
         shizukuScreencapBtn?.visibility = View.GONE
     }
 
     override fun onDestroy() {
+        cancelPendingEscalation()
         AssistantProxyActivity.onExternalClosedCallback = null
         coordinator.reset()
         bgExecutor.shutdownNow()
         super.onDestroy()
     }
 
+    @Suppress("OVERRIDE_DEPRECATION")
+    override fun onHandleAssist(data: Bundle?, structure: AssistStructure?, content: AssistContent?) {
+        super.onHandleAssist(data, structure, content)
+        handleAssistStructure(structure)
+    }
+
+    override fun onHandleAssist(state: AssistState) {
+        handleAssistStructure(state.assistStructure)
+    }
+
+    private fun handleAssistStructure(structure: AssistStructure?) {
+        val text = ScreenReadEscalationCoordinator.extractAssistStructureText(structure) ?: return
+        latestAssistText = text
+        cancelPendingEscalation()
+        accessibilitySettingsBtn?.visibility = View.GONE
+        if (latestScreenshot == null && latestShizukuPngBytes == null) {
+            statusView?.text = "Screen text captured via Assist; tap any assistant or Madhu QR."
+        }
+    }
+
     override fun onHandleScreenshot(screenshot: Bitmap?) {
         super.onHandleScreenshot(screenshot)
         latestScreenshot = screenshot
-        if (screenshot == null) {
-            statusView?.text = "Screen capture unavailable (FLAG_SECURE or system setting)."
-            shizukuScreencapBtn?.visibility =
-                if (repository.isShizukuScreencapFallbackEnabled()) View.VISIBLE else View.GONE
+        if (screenshot != null) {
+            cancelPendingEscalation()
+            accessibilitySettingsBtn?.visibility = View.GONE
+            shizukuScreencapBtn?.visibility = View.GONE
+            latestPipeUri = QrPipeProvider.stageBitmapAsPipeUri(context.packageName, screenshot)
+            statusView?.text = "Screen captured; tap any assistant or Madhu QR."
             return
         }
-        shizukuScreencapBtn?.visibility = View.GONE
-        latestPipeUri = QrPipeProvider.stageBitmapAsPipeUri(context.packageName, screenshot)
-        statusView?.text = "Screen captured; tap any assistant or Madhu QR."
+        if (!latestAssistText.isNullOrBlank()) {
+            statusView?.text = "Screen text captured via Assist; tap any assistant or Madhu QR."
+            return
+        }
+        scheduleScreenReadEscalation()
     }
 
     private fun refreshOverlaySlots() {
@@ -218,6 +261,7 @@ class MadhuVoiceInteractionSession(context: Context) : VoiceInteractionSession(c
             context = context,
             slot = slot,
             screenImageUri = uri,
+            processText = latestAssistText ?: latestAccessibilityText,
             attachScreen = attachScreenEnabled,
         ) ?: return false
         return runCatching {
@@ -231,16 +275,84 @@ class MadhuVoiceInteractionSession(context: Context) : VoiceInteractionSession(c
         }
     }
 
+    private fun scheduleScreenReadEscalation() {
+        if (escalationTriggered) return
+        cancelPendingEscalation()
+        val task = Runnable {
+            if (latestScreenshot != null || !latestAssistText.isNullOrBlank() || escalationTriggered) {
+                return@Runnable
+            }
+            escalationTriggered = true
+            bgExecutor.execute {
+                val result = ScreenReadEscalationCoordinator(
+                    AndroidScreenReadBackend(context, latestScreenshot, latestAssistText),
+                ).escalate()
+                mainHandler.post { applyEscalationResult(result) }
+            }
+        }
+        escalationRunnable = task
+        mainHandler.postDelayed(task, 120L)
+    }
+
+    private fun cancelPendingEscalation() {
+        escalationRunnable?.let { mainHandler.removeCallbacks(it) }
+        escalationRunnable = null
+    }
+
+    private fun applyEscalationResult(result: ScreenReadEscalationResult) {
+        when (result) {
+            is ScreenReadEscalationResult.Success -> {
+                val payload = result.payload
+                if (payload.screenshotPngBytes != null) {
+                    latestShizukuPngBytes = payload.screenshotPngBytes
+                    latestPipeUri = QrPipeProvider.stagePngBytesAsPipeUri(context.packageName, payload.screenshotPngBytes)
+                }
+                if (!payload.screenText.isNullOrBlank()) {
+                    latestAccessibilityText = payload.screenText
+                }
+                accessibilitySettingsBtn?.visibility = View.GONE
+                shizukuScreencapBtn?.visibility = View.GONE
+                statusView?.text = "Screen read via ${payload.source.name}; tap any assistant or Madhu QR."
+            }
+            is ScreenReadEscalationResult.NeedsAccessibilityPermission -> {
+                accessibilitySettingsBtn?.visibility =
+                    if (result.showAccessibilitySettingsAction) View.VISIBLE else View.GONE
+                shizukuScreencapBtn?.visibility =
+                    if (repository.isShizukuScreencapFallbackEnabled()) View.VISIBLE else View.GONE
+                statusView?.text = "Screen capture unavailable; enable Madhu Accessibility for protected screens."
+            }
+            is ScreenReadEscalationResult.Failed -> {
+                accessibilitySettingsBtn?.visibility = View.GONE
+                shizukuScreencapBtn?.visibility =
+                    if (repository.isShizukuScreencapFallbackEnabled()) View.VISIBLE else View.GONE
+                statusView?.text = result.reason
+            }
+        }
+    }
+
+    private fun openAccessibilitySettings() {
+        launchIntentAndHide(ScreenReadEscalationCoordinator.buildAccessibilitySettingsIntent())
+    }
+
+    private fun launchIntentAndHide(intent: Intent) {
+        overlayRoot?.visibility = View.GONE
+        hide()
+        runCatching { startAssistantActivity(intent) }.onFailure {
+            runCatching { context.startActivity(intent) }
+        }
+    }
+
     private fun triggerShizukuScreencapFallback() {
         statusView?.text = "Capturing screen via Shizuku..."
         bgExecutor.execute {
-            val outcome = ShizukuAssistantBridge().captureScreenPngBytes()
+            val outcome = ShizukuAssistantBridge.forContext(context).captureScreenPngBytes()
             mainHandler.post {
                 when (outcome) {
                     is ShizukuScreenshotOutcome.Captured -> {
                         latestShizukuPngBytes = outcome.pngBytes
                         latestPipeUri = QrPipeProvider.stagePngBytesAsPipeUri(context.packageName, outcome.pngBytes)
                         shizukuScreencapBtn?.visibility = View.GONE
+                        accessibilitySettingsBtn?.visibility = View.GONE
                         statusView?.text = "Shizuku screencap ready; tap an assistant or Madhu QR."
                     }
                     ShizukuScreenshotOutcome.Unavailable -> {
@@ -248,6 +360,13 @@ class MadhuVoiceInteractionSession(context: Context) : VoiceInteractionSession(c
                     }
                     ShizukuScreenshotOutcome.PermissionRequested -> {
                         statusView?.text = "Grant Shizuku permission and tap Capture again."
+                    }
+                    is ShizukuScreenshotOutcome.Stopped, is ShizukuScreenshotOutcome.NotInstalled -> {
+                        statusView?.text = if (outcome is ShizukuScreenshotOutcome.Stopped) {
+                            outcome.reason
+                        } else {
+                            (outcome as ShizukuScreenshotOutcome.NotInstalled).reason
+                        }
                     }
                     is ShizukuScreenshotOutcome.Failed -> {
                         statusView?.text = outcome.reason
@@ -269,22 +388,6 @@ class MadhuVoiceInteractionSession(context: Context) : VoiceInteractionSession(c
         } else {
             Intent(ScreenQrContract.ACTION_SCAN_SCREEN_QR).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        overlayRoot?.visibility = View.GONE
-        hide()
-        runCatching { startAssistantActivity(intent) }.onFailure {
-            runCatching { context.startActivity(intent) }
-        }
+        launchIntentAndHide(intent)
     }
-}
-
-class MadhuFallbackRecognitionService : RecognitionService() {
-    override fun onStartListening(recognizerIntent: Intent?, listener: Callback?) {
-        runCatching { listener?.error(SpeechRecognizer.ERROR_RECOGNIZER_BUSY) }
-    }
-
-    override fun onStopListening(listener: Callback?) {
-        runCatching { listener?.error(SpeechRecognizer.ERROR_NO_MATCH) }
-    }
-
-    override fun onCancel(listener: Callback?) = Unit
 }

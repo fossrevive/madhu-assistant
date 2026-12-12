@@ -51,7 +51,7 @@ class AssistantProxyActivity : Activity() {
             .setItems(labels) { _, which ->
                 val slot = slots[which]
                 if (slot.tier == AssistantTier.TIER3_SHIZUKU_BRIDGE) {
-                    ShizukuAssistantBridge().launchTier3Slot(slot)
+                    ShizukuAssistantBridge.forContext(this).launchTier3Slot(slot)
                 } else {
                     val launchIntent = ExternalAssistantRegistry.buildLaunchIntent(
                         context = this,

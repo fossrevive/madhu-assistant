@@ -243,10 +243,11 @@ private fun PinnedSlotRow(
 
 private fun launchSlotFromSettings(context: Context, slot: AssistantSlot) {
     if (slot.tier == AssistantTier.TIER3_SHIZUKU_BRIDGE) {
-        when (val outcome = ShizukuAssistantBridge().launchTier3Slot(slot)) {
+        when (val outcome = ShizukuAssistantBridge.forContext(context).launchTier3Slot(slot)) {
             is ShizukuBridgeOutcome.Launched -> Toast.makeText(context, "Ran ${outcome.command}", Toast.LENGTH_SHORT).show()
             ShizukuBridgeOutcome.Unavailable -> Toast.makeText(context, "Shizuku / Shizuku-Next / Porter not running", Toast.LENGTH_SHORT).show()
             ShizukuBridgeOutcome.PermissionRequested -> Toast.makeText(context, "Grant Shizuku permission and tap again", Toast.LENGTH_SHORT).show()
+            is ShizukuBridgeOutcome.Stopped, is ShizukuBridgeOutcome.NotInstalled -> Unit // Toast already emitted by ShizukuAvailabilityResolver
             is ShizukuBridgeOutcome.Failed -> Toast.makeText(context, outcome.reason, Toast.LENGTH_SHORT).show()
         }
         return

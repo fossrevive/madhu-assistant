@@ -5,6 +5,7 @@
 
 package com.madhumangal.assistant
 
+import android.content.Context
 import android.content.pm.PackageManager
 import rikka.shizuku.Shizuku
 import java.nio.charset.StandardCharsets
@@ -33,6 +34,8 @@ sealed interface ShizukuBridgeOutcome {
     data class Launched(val command: String) : ShizukuBridgeOutcome
     data object Unavailable : ShizukuBridgeOutcome
     data object PermissionRequested : ShizukuBridgeOutcome
+    data class Stopped(val reason: String) : ShizukuBridgeOutcome
+    data class NotInstalled(val reason: String) : ShizukuBridgeOutcome
     data class Failed(val reason: String) : ShizukuBridgeOutcome
 }
 
@@ -40,6 +43,8 @@ sealed interface ShizukuScreenshotOutcome {
     data class Captured(val pngBytes: ByteArray) : ShizukuScreenshotOutcome
     data object Unavailable : ShizukuScreenshotOutcome
     data object PermissionRequested : ShizukuScreenshotOutcome
+    data class Stopped(val reason: String) : ShizukuScreenshotOutcome
+    data class NotInstalled(val reason: String) : ShizukuScreenshotOutcome
     data class Failed(val reason: String) : ShizukuScreenshotOutcome
 }
 
@@ -97,6 +102,7 @@ object DefaultShizukuRunner : ShizukuRunner {
  */
 class ShizukuAssistantBridge(
     private val runner: ShizukuRunner = DefaultShizukuRunner,
+    private val availabilityResolver: ShizukuAvailabilityResolver? = null,
 ) {
     fun currentStatus(): ShizukuBridgeStatus = runner.queryStatus()
 
@@ -125,49 +131,77 @@ class ShizukuAssistantBridge(
     }
 
     fun captureScreenPngBytes(): ShizukuScreenshotOutcome {
+        val resolver = availabilityResolver
+        if (resolver != null) {
+            return when (val resolution = resolver.resolveAndExecute {
+                runner.execute(ShizukuCommandFormatter.buildScreencapCommand())
+            }) {
+                is ShizukuResolutionOutcome.Executed -> parseScreenshotExec(resolution.value)
+                ShizukuResolutionOutcome.PermissionRequested -> ShizukuScreenshotOutcome.PermissionRequested
+                is ShizukuResolutionOutcome.Stopped -> ShizukuScreenshotOutcome.Stopped(resolution.toastMessage)
+                is ShizukuResolutionOutcome.NotInstalled -> ShizukuScreenshotOutcome.NotInstalled(resolution.toastMessage)
+            }
+        }
         return when (runner.queryStatus()) {
             ShizukuBridgeStatus.UNAVAILABLE -> ShizukuScreenshotOutcome.Unavailable
             ShizukuBridgeStatus.UNAUTHORIZED -> {
                 runner.requestPermission()
                 ShizukuScreenshotOutcome.PermissionRequested
             }
-            ShizukuBridgeStatus.READY -> {
-                val res = runner.execute(ShizukuCommandFormatter.buildScreencapCommand())
-                if (res.exitCode != 0) {
-                    val detail = res.stderr.trim().ifEmpty { "exit=${res.exitCode}" }
-                    ShizukuScreenshotOutcome.Failed("screencap failed: $detail")
-                } else if (!hasPngSignature(res.stdoutBytes)) {
-                    ShizukuScreenshotOutcome.Failed("screencap did not return valid PNG data")
-                } else {
-                    ShizukuScreenshotOutcome.Captured(res.stdoutBytes)
-                }
-            }
+            ShizukuBridgeStatus.READY -> parseScreenshotExec(
+                runner.execute(ShizukuCommandFormatter.buildScreencapCommand()),
+            )
         }
     }
 
+    private fun parseScreenshotExec(res: ShizukuExecResult): ShizukuScreenshotOutcome =
+        if (res.exitCode != 0) {
+            val detail = res.stderr.trim().ifEmpty { "exit=${res.exitCode}" }
+            ShizukuScreenshotOutcome.Failed("screencap failed: $detail")
+        } else if (!hasPngSignature(res.stdoutBytes)) {
+            ShizukuScreenshotOutcome.Failed("screencap did not return valid PNG data")
+        } else {
+            ShizukuScreenshotOutcome.Captured(res.stdoutBytes)
+        }
+
     private fun executeChecked(argv: List<String>): ShizukuBridgeOutcome {
+        val resolver = availabilityResolver
+        if (resolver != null) {
+            return when (val resolution = resolver.resolveAndExecute { runner.execute(argv) }) {
+                is ShizukuResolutionOutcome.Executed -> parseLaunchExec(argv, resolution.value)
+                ShizukuResolutionOutcome.PermissionRequested -> ShizukuBridgeOutcome.PermissionRequested
+                is ShizukuResolutionOutcome.Stopped -> ShizukuBridgeOutcome.Stopped(resolution.toastMessage)
+                is ShizukuResolutionOutcome.NotInstalled -> ShizukuBridgeOutcome.NotInstalled(resolution.toastMessage)
+            }
+        }
         return when (runner.queryStatus()) {
             ShizukuBridgeStatus.UNAVAILABLE -> ShizukuBridgeOutcome.Unavailable
             ShizukuBridgeStatus.UNAUTHORIZED -> {
                 runner.requestPermission()
                 ShizukuBridgeOutcome.PermissionRequested
             }
-            ShizukuBridgeStatus.READY -> {
-                val res = runner.execute(argv)
-                if (res.exitCode == 0) {
-                    ShizukuBridgeOutcome.Launched(argv.joinToString(" "))
-                } else {
-                    val detail = res.stderr.trim().ifEmpty { res.stdoutText().trim() }.ifEmpty { "exit=${res.exitCode}" }
-                    ShizukuBridgeOutcome.Failed("Shizuku error: $detail")
-                }
-            }
+            ShizukuBridgeStatus.READY -> parseLaunchExec(argv, runner.execute(argv))
         }
     }
+
+    private fun parseLaunchExec(argv: List<String>, res: ShizukuExecResult): ShizukuBridgeOutcome =
+        if (res.exitCode == 0) {
+            ShizukuBridgeOutcome.Launched(argv.joinToString(" "))
+        } else {
+            val detail = res.stderr.trim().ifEmpty { res.stdoutText().trim() }.ifEmpty { "exit=${res.exitCode}" }
+            ShizukuBridgeOutcome.Failed("Shizuku error: $detail")
+        }
 
     companion object {
         private val PNG_HEADER = byteArrayOf(
             0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
         )
+
+        fun forContext(context: Context): ShizukuAssistantBridge =
+            ShizukuAssistantBridge(
+                runner = DefaultShizukuRunner,
+                availabilityResolver = ShizukuAvailabilityResolver(AndroidShizukuEnvironment(context)),
+            )
 
         fun hasPngSignature(bytes: ByteArray): Boolean {
             if (bytes.size < PNG_HEADER.size) return false

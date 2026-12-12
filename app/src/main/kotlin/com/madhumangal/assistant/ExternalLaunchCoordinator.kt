@@ -92,6 +92,14 @@ class ExternalLaunchCoordinator(
                         reason = "Shizuku permission requested; grant access and retry.",
                         shizukuPermissionRequested = true,
                     )
+                    is ShizukuBridgeOutcome.Stopped -> ExternalLaunchResult.Failed(
+                        reason = outcome.reason,
+                        shizukuUnavailable = true,
+                    )
+                    is ShizukuBridgeOutcome.NotInstalled -> ExternalLaunchResult.Failed(
+                        reason = outcome.reason,
+                        shizukuUnavailable = true,
+                    )
                     is ShizukuBridgeOutcome.Failed -> ExternalLaunchResult.Failed(outcome.reason)
                 }
             }

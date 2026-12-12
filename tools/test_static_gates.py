@@ -40,6 +40,13 @@ class MadhuAssistantGatesTest(unittest.TestCase):
         gradle_text = (ROOT / "app" / "build.gradle.kts").read_text(encoding="utf-8")
         self.assertIn('buildConfigField("String", "FEEDBACK_EMAIL"', gradle_text)
 
+    def test_manifest_allows_opt_in_madhu_accessibility_and_blocks_internet(self) -> None:
+        manifest = (ROOT / "app" / "src" / "main" / "AndroidManifest.xml").read_text(encoding="utf-8")
+        self.assertIn("MadhuAccessibilityService", manifest)
+        self.assertIn("moe.shizuku.privileged.api", manifest)
+        self.assertNotIn("android.permission.INTERNET", manifest)
+        self.assertNotIn("android.permission.QUERY_ALL_PACKAGES", manifest)
+
 
 if __name__ == "__main__":
     unittest.main()

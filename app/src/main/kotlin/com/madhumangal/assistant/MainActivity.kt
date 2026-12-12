@@ -133,6 +133,42 @@ private fun AssistantHubScreen() {
                 }
             }
 
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = Color(0xFF0F141C),
+                border = BorderStroke(1.dp, Color(0xFF222F3E)),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                val a11yGranted = MadhuAccessibilityService.isAccessibilityPermissionGranted(context)
+                val a11yActive = MadhuAccessibilityService.isServiceActive()
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Protected-Screen Fallback (Opt-In)", fontWeight = FontWeight.Bold, color = Color(0xFFF8FAFC))
+                    Text(
+                        if (a11yGranted && a11yActive) {
+                            "Madhu Accessibility fallback: Active (used only if VoiceInteraction read fails)"
+                        } else if (a11yGranted) {
+                            "Madhu Accessibility fallback: Granted (connecting...)"
+                        } else {
+                            "Madhu Accessibility fallback: Off by default. Enable only to read protected screens."
+                        },
+                        fontSize = 12.sp,
+                        color = Color(0xFF94A3B8),
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            runCatching {
+                                context.startActivity(ScreenReadEscalationCoordinator.buildAccessibilitySettingsIntent())
+                            }.onFailure {
+                                Toast.makeText(context, "Open Settings -> Accessibility -> Madhu Screen Reader", Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(if (a11yGranted) "Manage Accessibility Permission" else "Enable Madhu Accessibility")
+                    }
+                }
+            }
+
             SlotManagerSection()
 
             Surface(

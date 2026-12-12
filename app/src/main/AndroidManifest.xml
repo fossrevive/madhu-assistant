@@ -118,6 +118,20 @@
             </intent-filter>
         </service>
 
+        <!-- Opt-in Accessibility fallback (OFF by default until enabled by user in Android Accessibility settings). -->
+        <service
+            android:name="com.madhumangal.assistant.MadhuAccessibilityService"
+            android:exported="true"
+            android:label="@string/accessibility_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/madhu_accessibility_service_config" />
+        </service>
+
         <!-- In-RAM PNG ContentProvider.openPipeHelper for zero-Binder-cap screen QR dispatch. -->
         <provider
             android:name=".QrPipeProvider"

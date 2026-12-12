@@ -91,8 +91,8 @@ def _check_contract_and_manifest(root: pathlib.Path) -> list[str]:
             errors.append("Offline madhu-assistant hub must not declare android.permission.INTERNET")
         if "android.permission.QUERY_ALL_PACKAGES" in text:
             errors.append("madhu-assistant must not declare android.permission.QUERY_ALL_PACKAGES")
-        if "AccessibilityService" in text or "BIND_ACCESSIBILITY_SERVICE" in text:
-            errors.append("madhu-assistant must not declare AccessibilityService")
+        if "moe.shizuku.privileged.api" not in text:
+            errors.append("AndroidManifest.xml must declare explicit <queries> package moe.shizuku.privileged.api")
         for req in (
             "android.service.voice.VoiceInteractionService",
             "android.permission.BIND_VOICE_INTERACTION",
@@ -116,6 +116,19 @@ def _check_contract_and_manifest(root: pathlib.Path) -> list[str]:
             auth = provider.attrib.get(f"{android_ns}authorities", "")
             if "${applicationId}" not in auth:
                 errors.append(f"Provider authorities must use ${{applicationId}}: {auth!r}")
+        for service in tree.findall(".//service"):
+            svc_name = service.attrib.get(f"{android_ns}name", "")
+            svc_perm = service.attrib.get(f"{android_ns}permission", "")
+            actions = [el.attrib.get(f"{android_ns}name", "") for el in service.findall(".//action")]
+            is_a11y = svc_perm == "android.permission.BIND_ACCESSIBILITY_SERVICE" or "android.accessibilityservice.AccessibilityService" in actions
+            if is_a11y and svc_name not in ("com.madhumangal.assistant.MadhuAccessibilityService", ".MadhuAccessibilityService"):
+                errors.append(f"Unexpected AccessibilityService declaration: {svc_name!r}")
+        if "MadhuAccessibilityService" in text:
+            if "android.permission.BIND_ACCESSIBILITY_SERVICE" not in text:
+                errors.append("MadhuAccessibilityService must require android.permission.BIND_ACCESSIBILITY_SERVICE")
+            a11y_xml = root / "app" / "src" / "main" / "res" / "xml" / "madhu_accessibility_service_config.xml"
+            if not a11y_xml.is_file():
+                errors.append("Missing res/xml/madhu_accessibility_service_config.xml")
 
     voice_xml = root / "app" / "src" / "main" / "res" / "xml" / "voice_interaction_service.xml"
     if not voice_xml.is_file():
