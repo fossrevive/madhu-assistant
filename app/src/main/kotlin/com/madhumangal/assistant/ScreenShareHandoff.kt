@@ -17,7 +17,7 @@ import java.io.FileOutputStream
 
 /**
  * Stages `VoiceInteractionSession.onHandleScreenshot()` bitmaps (or optional Shizuku `screencap -p`
- * fallback bytes) either via in-RAM `QrPipeProvider` or `FileProvider` for `ACTION_SEND image/*`.
+ * fallback bytes) either via in-RAM `QrPipeProvider` or `FileProvider` for `ACTION_SEND` image shares.
  */
 object ScreenShareHandoff {
 
