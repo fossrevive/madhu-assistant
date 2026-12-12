@@ -133,6 +133,8 @@ private fun AssistantHubScreen() {
                 }
             }
 
+            SlotManagerSection()
+
             Surface(
                 shape = RoundedCornerShape(14.dp),
                 color = Color(0xFF0F141C),

@@ -89,12 +89,24 @@ def _check_contract_and_manifest(root: pathlib.Path) -> list[str]:
         text = manifest_path.read_text(encoding="utf-8")
         if "android.permission.INTERNET" in text:
             errors.append("Offline madhu-assistant hub must not declare android.permission.INTERNET")
+        if "android.permission.QUERY_ALL_PACKAGES" in text:
+            errors.append("madhu-assistant must not declare android.permission.QUERY_ALL_PACKAGES")
+        if "AccessibilityService" in text or "BIND_ACCESSIBILITY_SERVICE" in text:
+            errors.append("madhu-assistant must not declare AccessibilityService")
         for req in (
             "android.service.voice.VoiceInteractionService",
             "android.permission.BIND_VOICE_INTERACTION",
             "dev.madhu.action.DISCOVER_PLUGIN",
             "android.intent.action.SENDTO",
             'android:scheme="mailto"',
+            "android.intent.action.ASSIST",
+            "android.intent.action.VOICE_COMMAND",
+            "android.intent.action.SEND",
+            "android.intent.action.PROCESS_TEXT",
+            "android.service.quicksettings.action.QS_TILE",
+            "Theme.Translucent.NoTitleBar",
+            'android:taskAffinity=""',
+            'android:excludeFromRecents="true"',
         ):
             if req not in text:
                 errors.append(f"AndroidManifest.xml missing {req}")

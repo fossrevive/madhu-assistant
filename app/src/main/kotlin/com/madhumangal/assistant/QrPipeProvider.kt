@@ -57,8 +57,12 @@ class QrPipeProvider : ContentProvider() {
         fun stageBitmapAsPipeUri(applicationId: String, bitmap: Bitmap): Uri {
             val baos = ByteArrayOutputStream()
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, baos)
+            return stagePngBytesAsPipeUri(applicationId, baos.toByteArray())
+        }
+
+        fun stagePngBytesAsPipeUri(applicationId: String, pngBytes: ByteArray): Uri {
             val token = UUID.randomUUID().toString()
-            pendingFrames[token] = baos.toByteArray()
+            pendingFrames[token] = pngBytes
             return Uri.parse(ScreenQrContract.buildPipeUri(applicationId, token))
         }
     }
