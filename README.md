@@ -1,6 +1,6 @@
 # Madhu Assistant
 
-Thin `VoiceInteractionService` hub (`com.madhumangal.assistant`, ~2–4 MB target, `AGPL-3.0-or-later` + `COMMERCIAL_LICENSE.md`) with zero bundled models and zero `INTERNET` permission.
+Thin `VoiceInteractionService` hub (`io.github.fossrevive.assistant`, ~2–4 MB target, `AGPL-3.0-or-later` + `COMMERCIAL_LICENSE.md`) with zero bundled models and zero `INTERNET` permission.
 
 ## Capabilities
 - **Zero-PR Plugin Auto-Discovery**: Discovers `madhu-qr`, `madhu-stt`, `madhumangal`, and 3rd-party plugins via `dev.madhu.action.DISCOVER_PLUGIN`.

@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import dev.madhu.contract.EcosystemPackages
 import dev.madhu.contract.VoiceEngineContract
 
 data class VoiceRouteStatus(
@@ -46,9 +47,9 @@ class VoiceEngineRouter(
 
         val sttIntent = Intent(VoiceEngineContract.ACTION_BIND_VOICE_SERVICE)
         pm.queryIntentServices(sttIntent, 0).mapNotNull { it.serviceInfo?.packageName }.forEach { pkg ->
-            if (pkg == "com.madhumangal.stt") {
+            if (pkg == EcosystemPackages.MADHU_STT || pkg == EcosystemPackages.LEGACY_MADHU_STT) {
                 discovered.add(VoiceEngineContract.VoiceEngineTier.EXTERNAL_MADHU_STT.packagePrefix)
-            } else if (pkg == "com.madhumangal") {
+            } else if (pkg == EcosystemPackages.MADHUMANGAL || pkg == EcosystemPackages.LEGACY_MADHUMANGAL) {
                 discovered.add(VoiceEngineContract.VoiceEngineTier.MADHUMANGAL_FALLBACK.packagePrefix)
             } else {
                 discovered.add(pkg)

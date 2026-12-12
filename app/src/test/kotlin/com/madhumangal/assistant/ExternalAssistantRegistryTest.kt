@@ -5,6 +5,7 @@
 
 package com.madhumangal.assistant
 
+import dev.madhu.contract.EcosystemPackages
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -16,7 +17,7 @@ class ExternalAssistantRegistryTest {
     @Test
     fun `persists and reloads Tier 1 Tier 2 and Tier 3 slots cleanly`() {
         val storage = InMemorySlotStorage()
-        val repo = AssistantSlotRepository(storage, ownPackageName = "com.madhumangal.assistant")
+        val repo = AssistantSlotRepository(storage, ownPackageName = EcosystemPackages.MADHU_ASSISTANT)
 
         val tier1 = AssistantSlot(
             id = "tier1:com.openai.chatgpt:ASSIST",
@@ -45,7 +46,7 @@ class ExternalAssistantRegistryTest {
         repo.upsertSlot(tier2)
         repo.upsertSlot(tier1)
 
-        val reloaded = AssistantSlotRepository(storage, ownPackageName = "com.madhumangal.assistant").loadSlots()
+        val reloaded = AssistantSlotRepository(storage, ownPackageName = EcosystemPackages.MADHU_ASSISTANT).loadSlots()
         assertEquals(3, reloaded.size)
         assertEquals(
             listOf(
@@ -82,7 +83,7 @@ class ExternalAssistantRegistryTest {
         val t1Early = AssistantSlot(
             id = "t1-early",
             displayName = "Madhu QR",
-            packageName = "com.madhumangal.qr",
+            packageName = EcosystemPackages.MADHU_QR,
             tier = AssistantTier.TIER1_NATIVE_ASSIST,
             launchAction = SlotLaunchAction.MADHU_PLUGIN,
             priority = 5,
@@ -90,7 +91,7 @@ class ExternalAssistantRegistryTest {
 
         val sorted = ExternalAssistantRegistry.filterAndSortSlots(
             listOf(t3, t2Low, t1Late, t2High, t1Early),
-            ownPackageName = "com.madhumangal.assistant",
+            ownPackageName = EcosystemPackages.MADHU_ASSISTANT,
         )
         assertEquals(
             listOf("Madhu QR", "Perplexity", "Alpha Tool", "Translator", "Zeta Tile"),
@@ -101,20 +102,20 @@ class ExternalAssistantRegistryTest {
     @Test
     fun `excludes self packages while preserving sibling Madhu packages and known assistants`() {
         val storage = InMemorySlotStorage()
-        val repo = AssistantSlotRepository(storage, ownPackageName = "com.madhumangal.assistant")
+        val repo = AssistantSlotRepository(storage, ownPackageName = EcosystemPackages.MADHU_ASSISTANT)
 
         val selfSlot = AssistantSlot(
             id = "self-main",
             displayName = "Madhu Assistant",
-            packageName = "com.madhumangal.assistant",
+            packageName = EcosystemPackages.MADHU_ASSISTANT,
             tier = AssistantTier.TIER1_NATIVE_ASSIST,
             launchAction = SlotLaunchAction.ASSIST,
         )
-        val selfDevSlot = selfSlot.copy(id = "self-dev", packageName = "com.madhumangal.assistant.dev")
+        val selfDevSlot = selfSlot.copy(id = "self-dev", packageName = "${EcosystemPackages.MADHU_ASSISTANT}.dev")
         val madhumangal = AssistantSlot(
             id = "sib-mangal",
             displayName = "Madhumangal",
-            packageName = "com.madhumangal",
+            packageName = EcosystemPackages.MADHUMANGAL,
             tier = AssistantTier.TIER1_NATIVE_ASSIST,
             launchAction = SlotLaunchAction.ASSIST,
             priority = 10,
@@ -122,7 +123,7 @@ class ExternalAssistantRegistryTest {
         val madhuQr = AssistantSlot(
             id = "sib-qr",
             displayName = "Madhu QR",
-            packageName = "com.madhumangal.qr",
+            packageName = EcosystemPackages.MADHU_QR,
             tier = AssistantTier.TIER1_NATIVE_ASSIST,
             launchAction = SlotLaunchAction.MADHU_PLUGIN,
             priority = 5,
@@ -131,9 +132,10 @@ class ExternalAssistantRegistryTest {
         val merged = ExternalAssistantRegistry.mergeDiscoveredWithSaved(
             savedSlots = listOf(selfSlot, madhumangal),
             discoveredSlots = listOf(selfDevSlot, madhuQr, madhumangal),
-            ownPackageName = "com.madhumangal.assistant",
+            ownPackageName = EcosystemPackages.MADHU_ASSISTANT,
         )
-        assertEquals(listOf("com.madhumangal.qr", "com.madhumangal"), merged.map { it.packageName })
+        assertEquals(listOf(EcosystemPackages.MADHU_QR, EcosystemPackages.MADHUMANGAL), merged.map { it.packageName })
+        assertTrue(ExternalAssistantRegistry.isSelfPackage(EcosystemPackages.LEGACY_MADHU_ASSISTANT, EcosystemPackages.MADHU_ASSISTANT))
 
         repo.upsertSlot(selfSlot)
         assertTrue(repo.loadSlots().isEmpty())

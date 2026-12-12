@@ -11,6 +11,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.net.Uri
+import dev.madhu.contract.EcosystemPackages
 import dev.madhu.contract.PluginMetadataContract
 
 data class KnownAssistantInfo(
@@ -32,18 +33,27 @@ object ExternalAssistantRegistry {
     private const val ACTION_QS_TILE = "android.service.quicksettings.action.QS_TILE"
 
     private val SELF_PACKAGES = setOf(
-        "com.madhumangal.assistant",
-        "com.madhumangal.assistant.dev",
-        "com.madhumangal.assistant.beta",
+        EcosystemPackages.MADHU_ASSISTANT,
+        "${EcosystemPackages.MADHU_ASSISTANT}.dev",
+        "${EcosystemPackages.MADHU_ASSISTANT}.beta",
+        EcosystemPackages.LEGACY_MADHU_ASSISTANT,
+        "${EcosystemPackages.LEGACY_MADHU_ASSISTANT}.dev",
+        "${EcosystemPackages.LEGACY_MADHU_ASSISTANT}.beta",
     )
 
     private val KNOWN_ASSISTANTS: Map<String, KnownAssistantInfo> = mapOf(
-        "com.madhumangal.qr" to KnownAssistantInfo("Madhu QR", 5, prefersScreenShare = true),
-        "com.madhumangal.qr.dev" to KnownAssistantInfo("Madhu QR Dev", 5, prefersScreenShare = true),
-        "com.madhumangal.qr.beta" to KnownAssistantInfo("Madhu QR Beta", 5, prefersScreenShare = true),
-        "com.madhumangal" to KnownAssistantInfo("Madhumangal", 10),
-        "com.madhumangal.dev" to KnownAssistantInfo("Madhumangal Dev", 10),
-        "com.madhumangal.beta" to KnownAssistantInfo("Madhumangal Beta", 10),
+        EcosystemPackages.MADHU_QR to KnownAssistantInfo("Madhu QR", 5, prefersScreenShare = true),
+        "${EcosystemPackages.MADHU_QR}.dev" to KnownAssistantInfo("Madhu QR Dev", 5, prefersScreenShare = true),
+        "${EcosystemPackages.MADHU_QR}.beta" to KnownAssistantInfo("Madhu QR Beta", 5, prefersScreenShare = true),
+        EcosystemPackages.MADHUMANGAL to KnownAssistantInfo("Madhumangal", 10),
+        "${EcosystemPackages.MADHUMANGAL}.dev" to KnownAssistantInfo("Madhumangal Dev", 10),
+        EcosystemPackages.MADHUMANGAL_BETA to KnownAssistantInfo("Madhumangal Beta", 10),
+        EcosystemPackages.LEGACY_MADHU_QR to KnownAssistantInfo("Madhu QR", 5, prefersScreenShare = true),
+        "${EcosystemPackages.LEGACY_MADHU_QR}.dev" to KnownAssistantInfo("Madhu QR Dev", 5, prefersScreenShare = true),
+        "${EcosystemPackages.LEGACY_MADHU_QR}.beta" to KnownAssistantInfo("Madhu QR Beta", 5, prefersScreenShare = true),
+        EcosystemPackages.LEGACY_MADHUMANGAL to KnownAssistantInfo("Madhumangal", 10),
+        "${EcosystemPackages.LEGACY_MADHUMANGAL}.dev" to KnownAssistantInfo("Madhumangal Dev", 10),
+        EcosystemPackages.LEGACY_MADHUMANGAL_BETA to KnownAssistantInfo("Madhumangal Beta", 10),
         "com.google.android.apps.bard" to KnownAssistantInfo("Gemini", 15, prefersScreenShare = true),
         "com.google.android.googlequicksearchbox" to KnownAssistantInfo("Google / Gemini", 18, prefersScreenShare = true),
         "com.openai.chatgpt" to KnownAssistantInfo("ChatGPT", 20, prefersScreenShare = true),

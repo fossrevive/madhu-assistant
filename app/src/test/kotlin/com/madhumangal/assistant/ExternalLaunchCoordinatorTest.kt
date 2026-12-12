@@ -46,7 +46,7 @@ class ExternalLaunchCoordinatorTest {
                 true
             },
             shizukuBridgeProvider = { ShizukuAssistantBridge(spyShizuku) },
-            ownPackageName = "com.madhumangal.assistant",
+            ownPackageName = "io.github.fossrevive.assistant",
         )
 
         coordinator.onSessionReshow()
@@ -98,7 +98,7 @@ class ExternalLaunchCoordinatorTest {
                 bridgeEvaluated = true
                 ShizukuAssistantBridge(spyShizuku)
             },
-            ownPackageName = "com.madhumangal.assistant",
+            ownPackageName = "io.github.fossrevive.assistant",
         )
 
         val tier1Slot = AssistantSlot(
@@ -135,7 +135,7 @@ class ExternalLaunchCoordinatorTest {
                 events.add("shizukuBridge")
                 ShizukuAssistantBridge(spyShizuku)
             },
-            ownPackageName = "com.madhumangal.assistant",
+            ownPackageName = "io.github.fossrevive.assistant",
         )
 
         val tier3Slot = ExternalAssistantRegistry.buildTier3Slot(
@@ -164,13 +164,13 @@ class ExternalLaunchCoordinatorTest {
                 targetCalled = true
                 true
             },
-            ownPackageName = "com.madhumangal.assistant",
+            ownPackageName = "io.github.fossrevive.assistant",
         )
 
         val selfSlot = AssistantSlot(
             id = "self",
             displayName = "Self",
-            packageName = "com.madhumangal.assistant",
+            packageName = "io.github.fossrevive.assistant",
             tier = AssistantTier.TIER1_NATIVE_ASSIST,
             launchAction = SlotLaunchAction.ASSIST,
         )

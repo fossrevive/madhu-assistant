@@ -50,6 +50,11 @@
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
+        <package android:name="io.github.fossrevive.qr" />
+        <package android:name="io.github.fossrevive.stt" />
+        <package android:name="io.github.fossrevive.madhumangal" />
+        <package android:name="io.github.fossrevive.dbviewer" />
+        <package android:name="io.github.fossrevive.toggles" />
         <package android:name="com.madhumangal.qr" />
         <package android:name="com.madhumangal.stt" />
         <package android:name="com.madhumangal" />

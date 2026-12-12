@@ -175,7 +175,7 @@ class ShizukuAvailabilityResolverTest {
                     availabilityResolver = ShizukuAvailabilityResolver(env),
                 )
             },
-            ownPackageName = "com.madhumangal.assistant",
+            ownPackageName = "io.github.fossrevive.assistant",
         )
 
         val tier1Slot = AssistantSlot(
