@@ -18,7 +18,14 @@ data class VoiceRouteStatus(
     val activeTier: VoiceEngineContract.VoiceEngineTier,
     val orderedTiers: List<VoiceEngineContract.VoiceEngineTier>,
     val isSilentSystemFallback: Boolean,
-)
+    val activePackage: String? = null,
+) {
+    fun displayLabel(): String = when (activeTier) {
+        VoiceEngineContract.VoiceEngineTier.EXTERNAL_MADHU_STT -> "Madhu STT"
+        VoiceEngineContract.VoiceEngineTier.MADHUMANGAL_FALLBACK -> "Madhumangal"
+        VoiceEngineContract.VoiceEngineTier.SYSTEM_SPEECH_RECOGNIZER -> "System STT"
+    }
+}
 
 /**
  * Deterministic voice engine router honoring madhu-contract priority:
@@ -32,10 +39,18 @@ class VoiceEngineRouter(
     fun resolveRoute(installedPackages: Set<String>): VoiceRouteStatus {
         val ordered = VoiceEngineContract.resolveEngineOrder(installedPackages)
         val primary = ordered.first()
+        val matchedPkg = when (primary) {
+            VoiceEngineContract.VoiceEngineTier.EXTERNAL_MADHU_STT ->
+                installedPackages.firstOrNull { isMadhuSttPackage(it) }
+            VoiceEngineContract.VoiceEngineTier.MADHUMANGAL_FALLBACK ->
+                installedPackages.firstOrNull { isMadhumangalPackage(it) }
+            VoiceEngineContract.VoiceEngineTier.SYSTEM_SPEECH_RECOGNIZER -> null
+        }
         return VoiceRouteStatus(
             activeTier = primary,
             orderedTiers = ordered,
             isSilentSystemFallback = primary == VoiceEngineContract.VoiceEngineTier.SYSTEM_SPEECH_RECOGNIZER,
+            activePackage = matchedPkg,
         )
     }
 
@@ -46,16 +61,50 @@ class VoiceEngineRouter(
             .toMutableSet()
 
         val sttIntent = Intent(VoiceEngineContract.ACTION_BIND_VOICE_SERVICE)
-        pm.queryIntentServices(sttIntent, 0).mapNotNull { it.serviceInfo?.packageName }.forEach { pkg ->
-            if (pkg == EcosystemPackages.MADHU_STT || pkg == EcosystemPackages.LEGACY_MADHU_STT) {
-                discovered.add(VoiceEngineContract.VoiceEngineTier.EXTERNAL_MADHU_STT.packagePrefix)
-            } else if (pkg == EcosystemPackages.MADHUMANGAL || pkg == EcosystemPackages.LEGACY_MADHUMANGAL) {
-                discovered.add(VoiceEngineContract.VoiceEngineTier.MADHUMANGAL_FALLBACK.packagePrefix)
-            } else {
+        runCatching { pm.queryIntentServices(sttIntent, 0) }
+            .getOrDefault(emptyList())
+            .mapNotNull { it.serviceInfo?.packageName }
+            .forEach { pkg -> discovered.add(pkg) }
+
+        val candidateVoicePkgs = listOf(
+            EcosystemPackages.MADHU_STT,
+            "${EcosystemPackages.MADHU_STT}.beta",
+            "${EcosystemPackages.MADHU_STT}.dev",
+            EcosystemPackages.LEGACY_MADHU_STT,
+            EcosystemPackages.MADHUMANGAL,
+            EcosystemPackages.MADHUMANGAL_BETA,
+            "${EcosystemPackages.MADHUMANGAL}.dev",
+            EcosystemPackages.LEGACY_MADHUMANGAL,
+            EcosystemPackages.LEGACY_MADHUMANGAL_BETA,
+        )
+        candidateVoicePkgs.forEach { pkg ->
+            if (EcosystemDirectory.isPackageInstalled(pm, pkg)) {
                 discovered.add(pkg)
             }
         }
         return discovered
+    }
+
+    fun resolveBindableVoiceService(
+        context: Context,
+        tier: VoiceEngineContract.VoiceEngineTier,
+    ): Intent? {
+        if (tier == VoiceEngineContract.VoiceEngineTier.SYSTEM_SPEECH_RECOGNIZER) return null
+        val pm = context.packageManager
+        val services = runCatching {
+            pm.queryIntentServices(Intent(VoiceEngineContract.ACTION_BIND_VOICE_SERVICE), 0)
+        }.getOrDefault(emptyList())
+        val match = services.firstOrNull { info ->
+            val pkg = info.serviceInfo?.packageName ?: return@firstOrNull false
+            when (tier) {
+                VoiceEngineContract.VoiceEngineTier.EXTERNAL_MADHU_STT -> isMadhuSttPackage(pkg)
+                VoiceEngineContract.VoiceEngineTier.MADHUMANGAL_FALLBACK -> isMadhumangalPackage(pkg)
+                VoiceEngineContract.VoiceEngineTier.SYSTEM_SPEECH_RECOGNIZER -> false
+            }
+        }?.serviceInfo ?: return null
+        return Intent(VoiceEngineContract.ACTION_BIND_VOICE_SERVICE).apply {
+            setClassName(match.packageName, match.name)
+        }
     }
 
     fun bufferPcmChunk(pcmBytes: ByteArray, offset: Int = 0, length: Int = pcmBytes.size): Int =
@@ -106,5 +155,17 @@ class VoiceEngineRouter(
         }
         recognizer.startListening(intent)
         return recognizer
+    }
+
+    companion object {
+        fun isMadhuSttPackage(pkg: String): Boolean =
+            pkg.startsWith(EcosystemPackages.MADHU_STT) ||
+                pkg.startsWith(EcosystemPackages.LEGACY_MADHU_STT) ||
+                pkg.startsWith("dev.madhu.stt")
+
+        fun isMadhumangalPackage(pkg: String): Boolean =
+            pkg.startsWith(EcosystemPackages.MADHUMANGAL) ||
+                pkg.startsWith(EcosystemPackages.LEGACY_MADHUMANGAL) ||
+                pkg.startsWith("dev.madhu.mangal")
     }
 }

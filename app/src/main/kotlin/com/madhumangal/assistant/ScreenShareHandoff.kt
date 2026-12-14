@@ -52,20 +52,22 @@ object ScreenShareHandoff {
         slot: AssistantSlot,
         bitmap: Bitmap?,
         shizukuPngBytes: ByteArray?,
+        precomputedPngBytes: ByteArray? = null,
     ): Uri? {
+        val effectivePngBytes = precomputedPngBytes ?: shizukuPngBytes
         val isQrPipeTarget = slot.launchAction == SlotLaunchAction.MADHU_PLUGIN &&
             slot.intentAction == ScreenQrContract.ACTION_SCAN_SCREEN_QR
         if (isQrPipeTarget) {
             return when {
+                effectivePngBytes != null -> QrPipeProvider.stagePngBytesAsPipeUri(context.packageName, effectivePngBytes)
                 bitmap != null -> QrPipeProvider.stageBitmapAsPipeUri(context.packageName, bitmap)
-                shizukuPngBytes != null -> QrPipeProvider.stagePngBytesAsPipeUri(context.packageName, shizukuPngBytes)
                 else -> null
             }
         }
         if (slot.supportsImageShare || slot.launchAction == SlotLaunchAction.SEND_IMAGE) {
             return when {
+                effectivePngBytes != null -> stagePngBytesForFileProvider(context, effectivePngBytes)
                 bitmap != null -> stageBitmapForFileProvider(context, bitmap)
-                shizukuPngBytes != null -> stagePngBytesForFileProvider(context, shizukuPngBytes)
                 else -> null
             }
         }
@@ -160,6 +162,18 @@ object ScreenShareHandoff {
                 }
         }
     }
+
+    fun buildQrScanIntent(pipeUri: Uri?): Intent =
+        if (pipeUri != null) {
+            Intent(ScreenQrContract.ACTION_SCAN_SCREEN_QR).apply {
+                type = ScreenQrContract.MIME_TYPE_PNG
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                putExtra(ScreenQrContract.EXTRA_STREAM, pipeUri)
+                putExtra(ScreenQrContract.EXTRA_PIPE_URI, pipeUri.toString())
+            }
+        } else {
+            Intent(ScreenQrContract.ACTION_SCAN_SCREEN_QR).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
 
     private fun allocateTempPngFile(context: Context): File {
         val dir = File(context.cacheDir, SHARED_DIR_NAME).apply { mkdirs() }

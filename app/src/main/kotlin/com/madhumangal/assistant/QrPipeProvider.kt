@@ -54,10 +54,14 @@ class QrPipeProvider : ContentProvider() {
     companion object {
         private val pendingFrames = ConcurrentHashMap<String, ByteArray>()
 
-        fun stageBitmapAsPipeUri(applicationId: String, bitmap: Bitmap): Uri {
+        fun encodeBitmapToPngBytes(bitmap: Bitmap): ByteArray? = runCatching {
             val baos = ByteArrayOutputStream()
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, baos)
-            return stagePngBytesAsPipeUri(applicationId, baos.toByteArray())
+            if (bitmap.compress(Bitmap.CompressFormat.PNG, 100, baos)) baos.toByteArray() else null
+        }.getOrNull()
+
+        fun stageBitmapAsPipeUri(applicationId: String, bitmap: Bitmap): Uri {
+            val bytes = encodeBitmapToPngBytes(bitmap) ?: ByteArray(0)
+            return stagePngBytesAsPipeUri(applicationId, bytes)
         }
 
         fun stagePngBytesAsPipeUri(applicationId: String, pngBytes: ByteArray): Uri {

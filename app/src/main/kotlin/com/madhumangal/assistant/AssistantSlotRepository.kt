@@ -63,6 +63,26 @@ class AssistantSlotRepository(
     fun removeSlot(slotId: String): List<AssistantSlot> =
         saveSlots(loadSlots().filterNot { it.id == slotId })
 
+    fun moveSlot(slotId: String, moveUp: Boolean): List<AssistantSlot> {
+        val current = loadSlots()
+        val targetIndex = current.indexOfFirst { it.id == slotId }
+        if (targetIndex == -1) return current
+        val targetSlot = current[targetIndex]
+        val sameTier = current.filter { it.tier == targetSlot.tier }.toMutableList()
+        val idxInTier = sameTier.indexOfFirst { it.id == slotId }
+        val swapIdx = if (moveUp) idxInTier - 1 else idxInTier + 1
+        if (idxInTier == -1 || swapIdx !in sameTier.indices) return current
+
+        sameTier[idxInTier] = sameTier[swapIdx]
+        sameTier[swapIdx] = targetSlot
+        val basePriority = targetSlot.tier.priorityOrder * 100
+        val reindexedTier = sameTier.mapIndexed { idx, slot ->
+            slot.copy(priority = basePriority + (idx * 10))
+        }
+        val others = current.filterNot { it.tier == targetSlot.tier }
+        return saveSlots(others + reindexedTier)
+    }
+
     fun isAttachScreenEnabled(): Boolean =
         storage.readString(KEY_ATTACH_SCREEN)?.toBooleanStrictOrNull() ?: true
 

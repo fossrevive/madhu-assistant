@@ -51,14 +51,25 @@
             <action android:name="android.speech.RecognitionService" />
         </intent>
         <package android:name="io.github.fossrevive.qr" />
+        <package android:name="io.github.fossrevive.qr.beta" />
+        <package android:name="io.github.fossrevive.qr.dev" />
         <package android:name="io.github.fossrevive.stt" />
+        <package android:name="io.github.fossrevive.stt.beta" />
+        <package android:name="io.github.fossrevive.stt.dev" />
         <package android:name="io.github.fossrevive.madhumangal" />
+        <package android:name="io.github.fossrevive.madhumangal.beta" />
+        <package android:name="io.github.fossrevive.madhumangal.dev" />
         <package android:name="io.github.fossrevive.dbviewer" />
+        <package android:name="io.github.fossrevive.dbviewer.beta" />
+        <package android:name="io.github.fossrevive.dbviewer.dev" />
         <package android:name="io.github.fossrevive.toggles" />
+        <package android:name="io.github.fossrevive.toggles.beta" />
+        <package android:name="io.github.fossrevive.toggles.dev" />
         <package android:name="com.madhumangal.qr" />
         <package android:name="com.madhumangal.stt" />
         <package android:name="com.madhumangal" />
         <package android:name="com.madhumangal.dbviewer" />
+        <package android:name="com.madhumangal.toggles" />
         <package android:name="moe.shizuku.privileged.api" />
     </queries>
 

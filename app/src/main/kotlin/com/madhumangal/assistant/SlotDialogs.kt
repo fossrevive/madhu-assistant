@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -28,7 +29,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -57,7 +57,7 @@ fun AddTier2SlotDialog(
                 Text(
                     "Zero privilege startActivity / ACTION_SEND slot (never uses Shizuku).",
                     fontSize = 12.sp,
-                    color = Color(0xFF94A3B8),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (discoveredTargets.isNotEmpty()) {
                     Text("Quick Pick Installed App", fontSize = 12.sp)
@@ -118,7 +118,7 @@ fun AddTier2SlotDialog(
                     Text("Attach screen by default", fontSize = 12.sp)
                     Switch(checked = attachScreenDefault, onCheckedChange = { attachScreenDefault = it })
                 }
-                errorMsg?.let { Text(it, color = Color(0xFFF87171), fontSize = 12.sp) }
+                errorMsg?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
             }
         },
         confirmButton = {
@@ -175,7 +175,7 @@ fun AddTier3ShizukuDialog(
                 Text(
                     "On-demand only (Shizuku / Shizuku-Next / Porter). Tier 1 & 2 never prompt Shizuku.",
                     fontSize = 12.sp,
-                    color = Color(0xFF94A3B8),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 OutlinedButton(
                     onClick = {
@@ -238,11 +238,11 @@ fun AddTier3ShizukuDialog(
                 )
                 validation.fold(
                     onSuccess = { cmd ->
-                        Text("Command: $cmd", fontSize = 11.sp, color = Color(0xFF34D399))
+                        Text("Command: $cmd", fontSize = 11.sp, color = MaterialTheme.colorScheme.tertiary)
                     },
                     onFailure = { err ->
                         if (componentInput.isNotBlank()) {
-                            Text(err.message ?: "Invalid component", fontSize = 11.sp, color = Color(0xFFF87171))
+                            Text(err.message ?: "Invalid component", fontSize = 11.sp, color = MaterialTheme.colorScheme.error)
                         }
                     },
                 )

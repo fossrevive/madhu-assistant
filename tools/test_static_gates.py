@@ -51,6 +51,15 @@ class MadhuAssistantGatesTest(unittest.TestCase):
         self.assertIn("moe.shizuku.privileged.api", manifest)
         self.assertNotIn("android.permission.INTERNET", manifest)
         self.assertNotIn("android.permission.QUERY_ALL_PACKAGES", manifest)
+        for base in (
+            "io.github.fossrevive.qr",
+            "io.github.fossrevive.stt",
+            "io.github.fossrevive.madhumangal",
+            "io.github.fossrevive.dbviewer",
+            "io.github.fossrevive.toggles",
+        ):
+            self.assertIn(f"{base}.beta", manifest)
+            self.assertIn(f"{base}.dev", manifest)
 
 
 if __name__ == "__main__":

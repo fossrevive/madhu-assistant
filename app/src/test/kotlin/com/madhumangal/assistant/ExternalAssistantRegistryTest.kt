@@ -147,5 +147,43 @@ class ExternalAssistantRegistryTest {
         assertNotNull(ExternalAssistantRegistry.resolveKnownAssistant("org.mozilla.firefox"))
         assertNotNull(ExternalAssistantRegistry.resolveKnownAssistant("com.google.ar.lens"))
         assertNotNull(ExternalAssistantRegistry.resolveKnownAssistant("com.amazon.dee.app"))
+        assertNotNull(ExternalAssistantRegistry.resolveKnownAssistant("${EcosystemPackages.MADHU_STT}.beta"))
+        assertNotNull(ExternalAssistantRegistry.resolveKnownAssistant("${EcosystemPackages.MADHU_TOGGLES}.dev"))
+        assertNotNull(ExternalAssistantRegistry.resolveKnownAssistant("${EcosystemPackages.MADHU_DB_VIEWER}.beta"))
+    }
+
+    @Test
+    fun `reorders pinned slots up and down within tier and persists order`() {
+        val storage = InMemorySlotStorage()
+        val repo = AssistantSlotRepository(storage, ownPackageName = EcosystemPackages.MADHU_ASSISTANT)
+
+        val first = ExternalAssistantRegistry.buildTier2Slot(
+            displayName = "Alpha Tool",
+            packageName = "org.alpha.tool",
+            componentName = ".MainActivity",
+            priority = 200,
+        )
+        val second = ExternalAssistantRegistry.buildTier2Slot(
+            displayName = "Beta Tool",
+            packageName = "org.beta.tool",
+            componentName = ".MainActivity",
+            priority = 210,
+        )
+        val third = ExternalAssistantRegistry.buildTier2Slot(
+            displayName = "Gamma Tool",
+            packageName = "org.gamma.tool",
+            componentName = ".MainActivity",
+            priority = 220,
+        )
+        repo.saveSlots(listOf(first, second, third))
+
+        val movedUp = repo.moveSlot(third.id, moveUp = true)
+        assertEquals(listOf("Alpha Tool", "Gamma Tool", "Beta Tool"), movedUp.map { it.displayName })
+
+        val movedDown = repo.moveSlot(first.id, moveUp = false)
+        assertEquals(listOf("Gamma Tool", "Alpha Tool", "Beta Tool"), movedDown.map { it.displayName })
+
+        val reloaded = AssistantSlotRepository(storage, ownPackageName = EcosystemPackages.MADHU_ASSISTANT).loadSlots()
+        assertEquals(listOf("Gamma Tool", "Alpha Tool", "Beta Tool"), reloaded.map { it.displayName })
     }
 }

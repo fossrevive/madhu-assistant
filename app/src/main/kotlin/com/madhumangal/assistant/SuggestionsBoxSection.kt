@@ -7,19 +7,21 @@ package com.madhumangal.assistant
 
 import android.content.Context
 import android.widget.Toast
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,13 +31,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SuggestionsBoxSection() {
     val context = LocalContext.current
@@ -44,28 +46,31 @@ fun SuggestionsBoxSection() {
     var message by remember { mutableStateOf("") }
     var includeDeviceInfo by remember { mutableStateOf(true) }
 
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = Color(0xFF0F141C),
-        border = BorderStroke(1.dp, Color(0xFF222F3E)),
+    ElevatedCard(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text("In-App Suggestions Box", fontWeight = FontWeight.Bold, color = Color(0xFFF8FAFC))
             Text(
-                "Recipient: $feedbackEmail • Zero INTERNET permission",
-                fontSize = 12.sp,
-                color = Color(0xFF94A3B8),
+                text = "In-App Suggestions Box",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = "Recipient: $feedbackEmail • Zero INTERNET permission",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 FeedbackCategory.entries.forEach { entry ->
                     FilterChip(
                         selected = category == entry,
                         onClick = { category = entry },
-                        label = { Text(entry.name, fontSize = 11.sp) },
+                        label = { Text(entry.label, fontSize = 11.sp) },
                     )
                 }
             }
@@ -81,14 +86,14 @@ fun SuggestionsBoxSection() {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Include non-PII device info", fontSize = 12.sp, color = Color(0xFFE2E8F0))
+                Text("Include non-PII device info", fontSize = 13.sp)
                 Switch(checked = includeDeviceInfo, onCheckedChange = { includeDeviceInfo = it })
             }
             if (includeDeviceInfo) {
                 Text(
-                    FeedbackEmailTrigger.formatNonPiiDeviceInfo(),
+                    text = FeedbackEmailTrigger.formatNonPiiDeviceInfo(),
                     fontSize = 11.sp,
-                    color = Color(0xFF94A3B8),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -96,10 +101,9 @@ fun SuggestionsBoxSection() {
                     onClick = {
                         showResult(context, FeedbackEmailTrigger.launchEmail(context, category, message, includeDeviceInfo))
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFA78BFA)),
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text("Email", color = Color(0xFF07090E), fontWeight = FontWeight.Bold)
+                    Text("Email")
                 }
                 OutlinedButton(
                     onClick = {

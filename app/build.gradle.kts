@@ -46,7 +46,7 @@ val feedbackEmail = resolveSingleVar("FEEDBACK_EMAIL", "fossrevive@proton.me")
 val feedbackTelegramUrl = resolveSingleVar("FEEDBACK_TELEGRAM_URL", "https://t.me/share/url")
 val feedbackGithubUrl = resolveSingleVar(
     "FEEDBACK_GITHUB_URL",
-    "https://github.com/Saurabhkumargoel/madhu-assistant/issues/new/choose"
+    "https://github.com/fossrevive/madhu-assistant/issues/new/choose"
 )
 
 val requireReleaseSigning = System.getenv("REQUIRE_RELEASE_SIGNING")?.trim().equals("true", ignoreCase = true) ||

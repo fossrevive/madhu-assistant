@@ -34,6 +34,7 @@ class ExternalLaunchCoordinator(
     private val launchTier1Or2: (AssistantSlot) -> Boolean,
     private val shizukuBridgeProvider: () -> ShizukuAssistantBridge = { ShizukuAssistantBridge() },
     private val ownPackageName: String = BuildConfig.APPLICATION_ID,
+    private val prepareBeforeHide: (AssistantSlot) -> Unit = {},
 ) {
     var state: CoordinatorState = CoordinatorState.IdleHidden
         private set
@@ -62,6 +63,9 @@ class ExternalLaunchCoordinator(
         if (ExternalAssistantRegistry.isSelfPackage(slot.packageName, ownPackageName)) {
             return ExternalLaunchResult.Failed("Refusing to launch self package ${slot.packageName}")
         }
+
+        // Snapshot/stage screenshot & text handoff BEFORE hideSelf() can trigger onHide().
+        runCatching { prepareBeforeHide(slot) }
 
         // Enter hidden state and dismiss self STRICTLY BEFORE launching any target.
         state = CoordinatorState.HiddenForExternalApp(slot.packageName)

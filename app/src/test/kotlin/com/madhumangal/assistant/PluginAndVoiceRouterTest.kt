@@ -31,6 +31,17 @@ class PluginAndVoiceRouterTest {
         val sttRoute = router.resolveRoute(setOf("dev.madhu.mangal", "dev.madhu.stt"))
         assertEquals(VoiceEngineContract.VoiceEngineTier.EXTERNAL_MADHU_STT, sttRoute.activeTier)
         assertFalse(sttRoute.isSilentSystemFallback)
+        assertEquals("Madhu STT", sttRoute.displayLabel())
+
+        val betaSttRoute = router.resolveRoute(
+            setOf("io.github.fossrevive.madhumangal.beta", "io.github.fossrevive.stt.dev"),
+        )
+        assertEquals(VoiceEngineContract.VoiceEngineTier.EXTERNAL_MADHU_STT, betaSttRoute.activeTier)
+        assertEquals("io.github.fossrevive.stt.dev", betaSttRoute.activePackage)
+
+        val betaMadhumangalRoute = router.resolveRoute(setOf("io.github.fossrevive.madhumangal.beta"))
+        assertEquals(VoiceEngineContract.VoiceEngineTier.MADHUMANGAL_FALLBACK, betaMadhumangalRoute.activeTier)
+        assertEquals("Madhumangal", betaMadhumangalRoute.displayLabel())
     }
 
     @Test

@@ -5,10 +5,14 @@
 
 package com.madhumangal.assistant
 
-enum class AssistantTier(val priorityOrder: Int, val label: String) {
-    TIER1_NATIVE_ASSIST(1, "Tier 1 • Native Assist / Share"),
-    TIER2_EXPORTED_ACTIVITY(2, "Tier 2 • Exported Activity"),
-    TIER3_SHIZUKU_BRIDGE(3, "Tier 3 • Shizuku Bridge"),
+enum class AssistantTier(
+    val priorityOrder: Int,
+    val label: String,
+    val shortBadge: String,
+) {
+    TIER1_NATIVE_ASSIST(1, "Tier 1 • Native Assist / Share", "Native"),
+    TIER2_EXPORTED_ACTIVITY(2, "Tier 2 • Exported Activity", "Activity"),
+    TIER3_SHIZUKU_BRIDGE(3, "Tier 3 • Shizuku Bridge", "Shizuku"),
     ;
 
     companion object {
@@ -32,6 +36,19 @@ enum class SlotLaunchAction {
 
     fun isShizukuRequired(): Boolean =
         this == SHIZUKU_QS_TILE || this == SHIZUKU_ACTIVITY
+
+    fun humanLabel(): String = when (this) {
+        ASSIST -> "Assist"
+        VOICE_COMMAND -> "Voice"
+        VOICE_INTERACTION_SERVICE -> "Assistant"
+        SEND_IMAGE -> "Image Share"
+        SEND_TEXT -> "Text Share"
+        PROCESS_TEXT -> "Process Text"
+        EXPORTED_ACTIVITY -> "Activity"
+        MADHU_PLUGIN -> "Madhu Plugin"
+        SHIZUKU_QS_TILE -> "QS Tile"
+        SHIZUKU_ACTIVITY -> "Shizuku Activity"
+    }
 
     companion object {
         fun fromName(raw: String?): SlotLaunchAction? =
