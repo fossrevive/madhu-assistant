@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.madhumangal.assistant.ui.AssistantThemeMode
+import com.madhumangal.assistant.ui.AssistantThemePrefs
 import com.madhumangal.assistant.ui.HubTabScreen
 import com.madhumangal.assistant.ui.MadhuAssistantTheme
 import com.madhumangal.assistant.ui.SettingsFeedbackTabScreen
@@ -51,15 +53,26 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MadhuAssistantTheme {
-                AssistantCommandHub()
+            val context = LocalContext.current
+            var themeMode by rememberSaveable { mutableStateOf(AssistantThemePrefs.load(context)) }
+            MadhuAssistantTheme(mode = themeMode) {
+                AssistantCommandHub(
+                    themeMode = themeMode,
+                    onSelectTheme = { mode ->
+                        AssistantThemePrefs.save(context, mode)
+                        themeMode = mode
+                    },
+                )
             }
         }
     }
 }
 
 @Composable
-private fun AssistantCommandHub() {
+private fun AssistantCommandHub(
+    themeMode: AssistantThemeMode,
+    onSelectTheme: (AssistantThemeMode) -> Unit,
+) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val repository = remember { AssistantSlotRepository(SharedPrefsSlotStorage(context)) }
@@ -125,6 +138,8 @@ private fun AssistantCommandHub() {
                 HubTab.SETTINGS -> SettingsFeedbackTabScreen(
                     snapshot = snapshot,
                     repository = repository,
+                    themeMode = themeMode,
+                    onSelectTheme = onSelectTheme,
                     onRefresh = refreshSnapshot,
                 )
             }

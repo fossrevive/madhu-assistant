@@ -163,16 +163,21 @@ object ScreenShareHandoff {
         }
     }
 
-    fun buildQrScanIntent(pipeUri: Uri?): Intent =
+    fun buildQrScanIntent(pipeUri: Uri?, targetPackage: String? = null): Intent =
         if (pipeUri != null) {
             Intent(ScreenQrContract.ACTION_SCAN_SCREEN_QR).apply {
+                if (!targetPackage.isNullOrBlank()) setPackage(targetPackage)
                 type = ScreenQrContract.MIME_TYPE_PNG
+                clipData = ClipData.newRawUri("screen_qr", pipeUri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
                 putExtra(ScreenQrContract.EXTRA_STREAM, pipeUri)
                 putExtra(ScreenQrContract.EXTRA_PIPE_URI, pipeUri.toString())
             }
         } else {
-            Intent(ScreenQrContract.ACTION_SCAN_SCREEN_QR).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            Intent(ScreenQrContract.ACTION_SCAN_SCREEN_QR).apply {
+                if (!targetPackage.isNullOrBlank()) setPackage(targetPackage)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
         }
 
     private fun allocateTempPngFile(context: Context): File {

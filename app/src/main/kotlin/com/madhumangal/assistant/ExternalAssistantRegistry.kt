@@ -222,7 +222,8 @@ object ExternalAssistantRegistry {
         }
 
         PluginDiscoveryRegistry.discoverAll(context).forEach { plugin ->
-            val img = plugin.capability == PluginMetadataContract.PluginCapability.SCREEN_TOOL
+            val img = plugin.capability == PluginMetadataContract.PluginCapability.SCREEN_TOOL &&
+                plugin.entrypointAction == dev.madhu.contract.ScreenQrContract.ACTION_SCAN_SCREEN_QR
             registerCandidate(
                 pkg = plugin.packageName,
                 cls = plugin.componentName,

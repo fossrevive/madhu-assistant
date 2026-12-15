@@ -18,6 +18,8 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.madhumangal.assistant.ui.AssistantThemeMode
+import com.madhumangal.assistant.ui.AssistantThemePrefs
 
 internal data class OverlayPalette(
     val sheetBg: Int,
@@ -36,8 +38,31 @@ internal data class OverlayPalette(
 ) {
     companion object {
         fun forContext(context: Context): OverlayPalette {
-            val isNight = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            val sysNight = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
                 Configuration.UI_MODE_NIGHT_YES
+            val mode = AssistantThemePrefs.load(context)
+            if (mode == AssistantThemeMode.AMOLED) {
+                return OverlayPalette(
+                    sheetBg = 0xFF000000.toInt(),
+                    cardBg = 0xFF0D0D12.toInt(),
+                    border = 0xFF262630.toInt(),
+                    textPrimary = 0xFFF8FAFC.toInt(),
+                    textSecondary = 0xFF94A3B8.toInt(),
+                    accent = 0xFF818CF8.toInt(),
+                    accentContent = 0xFF000000.toInt(),
+                    secondaryAccent = 0xFF38BDF8.toInt(),
+                    pillBg = 0xFF14141C.toInt(),
+                    dangerBg = 0xFF450A0A.toInt(),
+                    dangerText = 0xFFFECACA.toInt(),
+                    handleColor = 0xFF3F3F46.toInt(),
+                    ripple = 0x33FFFFFF,
+                )
+            }
+            val isNight = when (mode) {
+                AssistantThemeMode.LIGHT -> false
+                AssistantThemeMode.DARK -> true
+                AssistantThemeMode.AUTO, AssistantThemeMode.MATERIAL_YOU, AssistantThemeMode.AMOLED -> sysNight
+            }
             return if (isNight) {
                 OverlayPalette(
                     sheetBg = 0xFF0F172A.toInt(),

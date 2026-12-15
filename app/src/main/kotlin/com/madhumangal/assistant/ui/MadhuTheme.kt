@@ -5,6 +5,7 @@
 
 package com.madhumangal.assistant.ui
 
+import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -15,6 +16,36 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+
+enum class AssistantThemeMode(val label: String) {
+    AUTO("Auto"),
+    LIGHT("Light"),
+    DARK("Dark"),
+    AMOLED("AMOLED"),
+    MATERIAL_YOU("Material You"),
+    ;
+
+    companion object {
+        fun fromKey(raw: String?): AssistantThemeMode =
+            entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: MATERIAL_YOU
+    }
+}
+
+object AssistantThemePrefs {
+    private const val PREFS = "madhu_assistant_theme_prefs"
+    private const val KEY_MODE = "theme_mode"
+
+    fun load(context: Context): AssistantThemeMode {
+        val raw = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(KEY_MODE, AssistantThemeMode.MATERIAL_YOU.name)
+        return AssistantThemeMode.fromKey(raw)
+    }
+
+    fun save(context: Context, mode: AssistantThemeMode) {
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(KEY_MODE, mode.name).apply()
+    }
+}
 
 private val FallbackDarkColors = darkColorScheme(
     primary = Color(0xFF818CF8),
@@ -35,6 +66,17 @@ private val FallbackDarkColors = darkColorScheme(
     onSurfaceVariant = Color(0xFF94A3B8),
     outline = Color(0xFF334155),
     error = Color(0xFFF87171),
+)
+
+private val AmoledDarkColors = FallbackDarkColors.copy(
+    background = Color(0xFF000000),
+    surface = Color(0xFF000000),
+    surfaceVariant = Color(0xFF0C0C10),
+    surfaceContainerLow = Color(0xFF060609),
+    surfaceContainer = Color(0xFF0D0D12),
+    surfaceContainerHigh = Color(0xFF15151C),
+    outline = Color(0xFF262630),
+    outlineVariant = Color(0xFF17171E),
 )
 
 private val FallbackLightColors = lightColorScheme(
@@ -72,14 +114,22 @@ object HubStatusColors {
 
 @Composable
 fun MadhuAssistantTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    mode: AssistantThemeMode = AssistantThemeMode.MATERIAL_YOU,
+    systemDark: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
+    val effectiveDark = when (mode) {
+        AssistantThemeMode.LIGHT -> false
+        AssistantThemeMode.DARK, AssistantThemeMode.AMOLED -> true
+        AssistantThemeMode.AUTO, AssistantThemeMode.MATERIAL_YOU -> systemDark
+    }
     val colorScheme = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && darkTheme -> dynamicDarkColorScheme(context)
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !darkTheme -> dynamicLightColorScheme(context)
-        darkTheme -> FallbackDarkColors
+        mode == AssistantThemeMode.MATERIAL_YOU && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+            if (effectiveDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        }
+        mode == AssistantThemeMode.AMOLED -> AmoledDarkColors
+        effectiveDark -> FallbackDarkColors
         else -> FallbackLightColors
     }
 

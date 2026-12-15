@@ -72,7 +72,7 @@ object EcosystemDirectory {
                 "${EcosystemPackages.MADHU_TOGGLES}.dev",
                 EcosystemPackages.LEGACY_MADHU_TOGGLES,
             ),
-            primaryAction = null,
+            primaryAction = "dev.madhu.action.TOGGLES_CONSOLE",
         ),
         CompanionAppSpec(
             id = "madhumangal",
@@ -97,9 +97,15 @@ object EcosystemDirectory {
                 "${EcosystemPackages.MADHU_DB_VIEWER}.dev",
                 EcosystemPackages.LEGACY_MADHU_DB_VIEWER,
             ),
-            primaryAction = null,
+            primaryAction = "dev.madhu.action.INSPECT_DB",
         ),
     )
+
+    fun resolvePreferredQrPackage(context: Context): String? {
+        val qrSpec = CORE_COMPANIONS.firstOrNull { it.id == "madhu_qr" } ?: return null
+        val pm = context.packageManager
+        return qrSpec.candidatePackages.firstOrNull { isPackageInstalled(pm, it) }
+    }
 
     fun inspectCompanions(
         context: Context,

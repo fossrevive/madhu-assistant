@@ -8,12 +8,15 @@ package com.madhumangal.assistant.ui
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
@@ -31,15 +34,44 @@ import com.madhumangal.assistant.SuggestionsBoxSection
 import dev.madhu.contract.CallerAuthSpec
 import dev.madhu.contract.ScreenQrContract
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsFeedbackTabScreen(
     snapshot: HubSnapshot,
     repository: AssistantSlotRepository,
+    themeMode: AssistantThemeMode = AssistantThemeMode.MATERIAL_YOU,
+    onSelectTheme: (AssistantThemeMode) -> Unit = {},
     onRefresh: () -> Unit,
 ) {
     val context = LocalContext.current
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        // Appearance Theme (Auto, Light, Dark, AMOLED, Material You)
+        ElevatedCard(
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Appearance & Overlay Theme",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    AssistantThemeMode.entries.forEach { mode ->
+                        FilterChip(
+                            selected = themeMode == mode,
+                            onClick = { onSelectTheme(mode) },
+                            label = { Text(mode.label) },
+                        )
+                    }
+                }
+            }
+        }
         // Protected-Screen Opt-In Accessibility
         ElevatedCard(
             shape = RoundedCornerShape(20.dp),

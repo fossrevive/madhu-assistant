@@ -376,10 +376,19 @@ class MadhuVoiceInteractionSession(context: Context) : VoiceInteractionSession(c
     }
 
     private fun dispatchQrScan() {
+        val qrPkg = EcosystemDirectory.resolvePreferredQrPackage(context)
+        if (qrPkg == null) {
+            sheetView?.statusPillView?.text = "Install Madhu QR to scan screen QR codes."
+            Toast.makeText(context, "Madhu QR is not installed", Toast.LENGTH_SHORT).show()
+            return
+        }
         val uri: Uri? = sessionHandoff.latestPipeUri
             ?: sessionHandoff.latestVoicePngBytes?.let { QrPipeProvider.stagePngBytesAsPipeUri(context.packageName, it) }
             ?: sessionHandoff.latestShizukuPngBytes?.let { QrPipeProvider.stagePngBytesAsPipeUri(context.packageName, it) }
             ?: sessionHandoff.latestScreenshot?.let { QrPipeProvider.stageBitmapAsPipeUri(context.packageName, it) }
-        launchIntentAndHide(ScreenShareHandoff.buildQrScanIntent(uri))
+        if (uri != null) {
+            runCatching { context.grantUriPermission(qrPkg, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        }
+        launchIntentAndHide(ScreenShareHandoff.buildQrScanIntent(uri, targetPackage = qrPkg))
     }
 }
