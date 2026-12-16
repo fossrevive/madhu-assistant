@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="hub_subtitle">Thin VoiceInteractionService Hub (Zero Bundled Models)</string>
-    <string name="accessibility_service_label">Madhu Screen Reader (Opt-In)</string>
-    <string name="accessibility_service_description">Optional fallback to read active window text or capture protected screens (such as App Info) only when standard screen reading fails. Off by default.</string>
+    <string name="accessibility_service_label">Madhu Screen Reader (Opt-In • Off by Default)</string>
+    <string name="accessibility_service_description">Optional opt-in fallback (OFF by default). Activated only when you trigger a screen read and standard Assistant capture fails. Reads visible active-window text or a single frame solely on your command — zero background monitoring, zero storage, and zero internet.</string>
 </resources>

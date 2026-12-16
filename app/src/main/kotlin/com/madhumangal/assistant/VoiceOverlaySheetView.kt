@@ -89,7 +89,7 @@ internal class VoiceOverlaySheetView(
         }
         titleStack.addView(
             TextView(context).apply {
-                text = "Madhu Assistant"
+                text = "Madhu Assistant Manager"
                 setTextColor(palette.textPrimary)
                 textSize = 17f
                 setTypeface(typeface, Typeface.BOLD)
@@ -202,7 +202,7 @@ internal class VoiceOverlaySheetView(
 
         accessibilityBtn = OverlayUiKit.pillAction(
             context = context,
-            label = "Enable Madhu Accessibility (Protected Screens)",
+            label = "Enable Opt-In Screen Reader (Protected Screens)",
             bg = palette.pillBg,
             fg = palette.accent,
             border = palette.accent,

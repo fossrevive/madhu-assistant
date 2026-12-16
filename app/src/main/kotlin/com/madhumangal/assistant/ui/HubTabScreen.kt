@@ -126,7 +126,7 @@ fun HubTabScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Madhu Assistant",
+                            text = "Madhu Assistant Manager",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                         )

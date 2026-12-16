@@ -80,18 +80,18 @@ fun SettingsFeedbackTabScreen(
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Protected-Screen Fallback (Opt-In)",
+                    text = "Screen Reader Fallback (Opt-In • Off by Default)",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
                     text = when {
                         snapshot.accessibilityGranted && snapshot.accessibilityActive ->
-                            "Madhu Accessibility fallback is Active (used only if VoiceInteraction screen reading fails)."
+                            "Opt-in Screen Reader active. Triggered ONLY on your explicit screen-read command when standard Assistant capture fails — reads visible window text or a single frame, with zero background tracking."
                         snapshot.accessibilityGranted ->
-                            "Madhu Accessibility permission granted (service connecting...)."
+                            "Opt-in Screen Reader permission granted (service connecting...). Used only on your command when standard Assistant capture fails."
                         else ->
-                            "Off by default. Enable only if you want Madhu to read or capture protected screens."
+                            "OFF by default (opt-in). Enable only if you want on-demand reading of visible window text or protected screens when standard Assistant capture fails. Zero background monitoring and zero internet."
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -108,9 +108,9 @@ fun SettingsFeedbackTabScreen(
                 ) {
                     Text(
                         if (snapshot.accessibilityGranted) {
-                            "Manage Accessibility Permission"
+                            "Review Opt-In Screen Reader"
                         } else {
-                            "Enable Madhu Accessibility"
+                            "Enable Opt-In Screen Reader"
                         },
                     )
                 }

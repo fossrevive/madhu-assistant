@@ -92,7 +92,7 @@ object FeedbackEmailTrigger {
         includeDeviceInfo: Boolean,
         recipient: String = BuildConfig.FEEDBACK_EMAIL,
     ): Intent {
-        val subject = "[Madhu Assistant] ${category.label} (v${BuildConfig.VERSION_NAME})"
+        val subject = "[Madhu Assistant Manager] ${category.label} (v${BuildConfig.VERSION_NAME})"
         val body = buildFormattedBody(category, message, includeDeviceInfo)
         val uri = Uri.parse(
             buildMailtoUriString(
@@ -145,7 +145,7 @@ object FeedbackEmailTrigger {
         if (message.isBlank()) return false
         val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return false
         val body = buildFormattedBody(category, message, includeDeviceInfo)
-        clipboard.setPrimaryClip(ClipData.newPlainText("Madhu Assistant Feedback", body))
+        clipboard.setPrimaryClip(ClipData.newPlainText("Madhu Assistant Manager Feedback", body))
         return true
     }
 

@@ -1,4 +1,4 @@
-Madhu Assistant is a lightweight (~2-4 MB) VoiceInteractionService hub licensed under AGPL-3.0-or-later.
+Madhu Assistant Manager is a lightweight (~2-4 MB) VoiceInteractionService hub licensed under AGPL-3.0-or-later.
 
 Key features:
 * Zero Bundled Models & Zero INTERNET: Acts purely as a modular orchestrator.

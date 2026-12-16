@@ -7,7 +7,7 @@ SourceCode: https://github.com/Saurabhkumargoel/madhu-assistant
 IssueTracker: https://github.com/Saurabhkumargoel/madhu-assistant/issues
 Changelog: https://github.com/Saurabhkumargoel/madhu-assistant/releases
 
-AutoName: Madhu Assistant
+AutoName: Madhu Assistant Manager
 Summary: Thin modular Android assistant hub with zero bundled models and plugin IPC.
 
 RepoType: git

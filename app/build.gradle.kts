@@ -159,7 +159,8 @@ android {
             dimension = "channel"
             applicationIdSuffix = ".dev"
             buildConfigField("boolean", "IS_DEV_FLAVOR", "true")
-            resValue("string", "app_name", "Madhu Assistant Dev")
+            resValue("string", "app_name", "Madhu Assistant Manager Dev")
+            resValue("string", "launcher_label", "Assist Mgr Dev")
             if (hasBetaSigning) {
                 signingConfig = signingConfigs.getByName("beta")
             } else if (hasReleaseSigning) {
@@ -170,7 +171,8 @@ android {
             dimension = "channel"
             applicationIdSuffix = ".beta"
             buildConfigField("boolean", "IS_DEV_FLAVOR", "true")
-            resValue("string", "app_name", "Madhu Assistant Beta")
+            resValue("string", "app_name", "Madhu Assistant Manager Beta")
+            resValue("string", "launcher_label", "Assist Mgr Beta")
             signingConfig = if (hasBetaSigning) {
                 signingConfigs.getByName("beta")
             } else {
@@ -181,7 +183,8 @@ android {
             dimension = "channel"
             isDefault = true
             buildConfigField("boolean", "IS_DEV_FLAVOR", "false")
-            resValue("string", "app_name", "Madhu Assistant")
+            resValue("string", "app_name", "Madhu Assistant Manager")
+            resValue("string", "launcher_label", "Assist Manager")
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
@@ -223,6 +226,7 @@ android {
     }
     testOptions {
         unitTests.isReturnDefaultValues = true
+        unitTests.isIncludeAndroidResources = true
         unitTests.all {
             it.systemProperty(
                 "robolectric.dependency.repo.url",
