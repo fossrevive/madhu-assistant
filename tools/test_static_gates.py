@@ -64,13 +64,13 @@ class MadhuAssistantGatesTest(unittest.TestCase):
     def test_dev_flavor_and_workflow_support_monotonic_versioning(self) -> None:
         gradle_text = (ROOT / "app" / "build.gradle.kts").read_text(encoding="utf-8")
         self.assertIn('applicationIdSuffix = ".dev"', gradle_text)
-        self.assertIn("DEV_VERSION_CODE", gradle_text)
-        self.assertIn("DEV_VERSION_NAME", gradle_text)
+        self.assertIn("devVersionCode", gradle_text)
+        self.assertIn("devVersionName", gradle_text)
 
         wf_text = (ROOT / ".github" / "workflows" / "dev_release.yml").read_text(encoding="utf-8")
         self.assertIn("DEV_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))", wf_text)
-        self.assertIn('-PDEV_VERSION_CODE="$DEV_VERSION_CODE"', wf_text)
-        self.assertIn('-PDEV_VERSION_NAME="$DEV_VERSION_NAME"', wf_text)
+        self.assertIn('-PdevVersionCode="$DEV_VERSION_CODE"', wf_text)
+        self.assertIn('-PdevVersionName="$DEV_VERSION_NAME"', wf_text)
         self.assertIn("aapt2", wf_text)
         self.assertIn("dump badging", wf_text)
         self.assertIn("apksigner", wf_text)
