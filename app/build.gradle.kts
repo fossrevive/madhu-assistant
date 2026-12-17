@@ -107,6 +107,35 @@ val hasBetaSigning = betaKeystorePath != null &&
     !betaKeyAlias.isNullOrBlank() &&
     !betaKeyPassword.isNullOrBlank()
 
+val requireDevSigning = System.getenv("REQUIRE_DEV_SIGNING")?.trim().equals("true", ignoreCase = true) ||
+    project.findProperty("REQUIRE_DEV_SIGNING")?.toString()?.trim().equals("true", ignoreCase = true)
+val rawDevKeystorePath = System.getenv("DEV_KEYSTORE_PATH")
+val devKeystorePath = rawDevKeystorePath?.trim()?.takeIf { it.isNotEmpty() }
+val devKeystorePassword = System.getenv("DEV_KEYSTORE_PASSWORD")
+val devKeyAlias = System.getenv("DEV_KEY_ALIAS")?.trim()?.takeIf { it.isNotEmpty() }
+val devKeyPassword = System.getenv("DEV_KEY_PASSWORD")
+val devKeystoreType = System.getenv("DEV_KEYSTORE_TYPE")?.trim()?.takeIf { it.isNotEmpty() } ?: "PKCS12"
+
+if (requireDevSigning || rawDevKeystorePath != null) {
+    if (devKeystorePath == null || !file(devKeystorePath).isFile) {
+        throw GradleException("Dev signing configuration invalid: DEV_KEYSTORE_PATH is missing or keystore file does not exist.")
+    }
+    if (devKeystorePassword.isNullOrBlank()) {
+        throw GradleException("Dev signing configuration invalid: DEV_KEYSTORE_PASSWORD is blank.")
+    }
+    if (devKeyAlias.isNullOrBlank()) {
+        throw GradleException("Dev signing configuration invalid: DEV_KEY_ALIAS is blank.")
+    }
+    if (devKeyPassword.isNullOrBlank()) {
+        throw GradleException("Dev signing configuration invalid: DEV_KEY_PASSWORD is blank.")
+    }
+}
+val hasDevSigning = devKeystorePath != null &&
+    file(devKeystorePath).isFile &&
+    !devKeystorePassword.isNullOrBlank() &&
+    !devKeyAlias.isNullOrBlank() &&
+    !devKeyPassword.isNullOrBlank()
+
 android {
     namespace = "com.madhumangal.assistant"
     compileSdk = 35
@@ -151,6 +180,15 @@ android {
                 storeType = betaKeystoreType
             }
         }
+        if (hasDevSigning) {
+            create("dev") {
+                storeFile = file(devKeystorePath!!)
+                storePassword = devKeystorePassword
+                keyAlias = devKeyAlias
+                keyPassword = devKeyPassword
+                storeType = devKeystoreType
+            }
+        }
     }
 
     flavorDimensions += "channel"
@@ -161,7 +199,9 @@ android {
             buildConfigField("boolean", "IS_DEV_FLAVOR", "true")
             resValue("string", "app_name", "Madhu Assistant Manager Dev")
             resValue("string", "launcher_label", "Assist Mgr Dev")
-            if (hasBetaSigning) {
+            if (hasDevSigning) {
+                signingConfig = signingConfigs.getByName("dev")
+            } else if (hasBetaSigning) {
                 signingConfig = signingConfigs.getByName("beta")
             } else if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
@@ -195,10 +235,12 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            if (hasReleaseSigning && !hasBetaSigning) {
-                signingConfig = signingConfigs.getByName("release")
-            } else if (!hasBetaSigning) {
-                signingConfig = signingConfigs.getByName("debug")
+            if (!hasDevSigning) {
+                if (hasReleaseSigning && !hasBetaSigning) {
+                    signingConfig = signingConfigs.getByName("release")
+                } else if (!hasBetaSigning) {
+                    signingConfig = signingConfigs.getByName("debug")
+                }
             }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
