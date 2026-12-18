@@ -48,9 +48,10 @@ import com.madhumangal.assistant.AssistantProxyActivity
 import com.madhumangal.assistant.AssistantSlot
 import com.madhumangal.assistant.BuildConfig
 import com.madhumangal.assistant.DefaultAssistantStatusResolver
+import com.madhumangal.assistant.EcosystemDirectory
+import com.madhumangal.assistant.ScreenShareHandoff
 import com.madhumangal.assistant.VoiceCaptureClient
 import com.madhumangal.assistant.VoiceCaptureEvent
-import dev.madhu.contract.ScreenQrContract
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -253,11 +254,10 @@ fun HubTabScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     FilledTonalButton(
                         onClick = {
+                            val qrPkg = EcosystemDirectory.resolvePreferredQrPackage(context)
+                            val qrIntent = ScreenShareHandoff.buildQrScanIntent(pipeUri = null, targetPackage = qrPkg)
                             runCatching {
-                                context.startActivity(
-                                    Intent(ScreenQrContract.ACTION_SCAN_SCREEN_QR)
-                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                                )
+                                context.startActivity(qrIntent)
                             }.onFailure {
                                 Toast.makeText(context, "Install Madhu QR for screen QR scan", Toast.LENGTH_SHORT).show()
                             }

@@ -5,7 +5,9 @@
 
 package com.madhumangal.assistant
 
+import android.content.ContextWrapper
 import android.content.Intent
+import android.content.pm.PackageInfo
 import android.net.Uri
 import com.madhumangal.assistant.ui.AssistantThemeMode
 import com.madhumangal.assistant.ui.AssistantThemePrefs
@@ -19,6 +21,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -62,6 +65,46 @@ class AssistantThemeAndInterconnectTest {
         assertEquals(
             PluginMetadataContract.PluginCapability.SCREEN_TOOL.key,
             "screen_tool",
+        )
+    }
+
+    @Test
+    fun `resolvePreferredQrPackage and inspectCompanions match caller dev and beta flavor`() {
+        val baseCtx = RuntimeEnvironment.getApplication()
+        val shadowPm = Shadows.shadowOf(baseCtx.packageManager)
+        val releaseQr = EcosystemPackages.MADHU_QR
+        val betaQr = "${EcosystemPackages.MADHU_QR}.beta"
+        val devQr = "${EcosystemPackages.MADHU_QR}.dev"
+
+        shadowPm.installPackage(PackageInfo().apply { packageName = releaseQr })
+        shadowPm.installPackage(PackageInfo().apply { packageName = betaQr })
+        shadowPm.installPackage(PackageInfo().apply { packageName = devQr })
+
+        val devCaller = object : ContextWrapper(baseCtx) {
+            override fun getPackageName(): String = "${EcosystemPackages.MADHU_ASSISTANT}.dev"
+        }
+        val betaCaller = object : ContextWrapper(baseCtx) {
+            override fun getPackageName(): String = "${EcosystemPackages.MADHU_ASSISTANT}.beta"
+        }
+        val releaseCaller = object : ContextWrapper(baseCtx) {
+            override fun getPackageName(): String = EcosystemPackages.MADHU_ASSISTANT
+        }
+
+        assertEquals(devQr, EcosystemDirectory.resolvePreferredQrPackage(devCaller))
+        assertEquals(betaQr, EcosystemDirectory.resolvePreferredQrPackage(betaCaller))
+        assertEquals(releaseQr, EcosystemDirectory.resolvePreferredQrPackage(releaseCaller))
+
+        assertEquals(
+            "Dev",
+            EcosystemDirectory.inspectCompanions(devCaller, emptyList()).first { it.spec.id == "madhu_qr" }.variantLabel,
+        )
+        assertEquals(
+            "Beta",
+            EcosystemDirectory.inspectCompanions(betaCaller, emptyList()).first { it.spec.id == "madhu_qr" }.variantLabel,
+        )
+        assertEquals(
+            "Release",
+            EcosystemDirectory.inspectCompanions(releaseCaller, emptyList()).first { it.spec.id == "madhu_qr" }.variantLabel,
         )
     }
 }

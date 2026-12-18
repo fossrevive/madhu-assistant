@@ -86,6 +86,59 @@ class SessionHandoffAndProxyTest {
     }
 
     @Test
+    fun `deferred session hide via afterLaunch preserves handoff URI and resolveOrStageQrPipeUri stages screenshot`() {
+        val context = RuntimeEnvironment.getApplication()
+        val handoff = SessionHandoffController()
+        val bitmap = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888)
+        handoff.beginNewScreenshot(bitmap)
+        val pipeUri = handoff.resolveOrStageQrPipeUri(context)
+        assertNotNull(pipeUri)
+        assertTrue(pipeUri.toString().startsWith("content://${context.packageName}.madhu.qr.pipe/frame/"))
+
+        val slot = AssistantSlot(
+            id = "tier1:io.github.fossrevive.qr.dev:MADHU_PLUGIN",
+            displayName = "Madhu QR Dev",
+            packageName = "io.github.fossrevive.qr.dev",
+            tier = AssistantTier.TIER1_NATIVE_ASSIST,
+            launchAction = SlotLaunchAction.MADHU_PLUGIN,
+            intentAction = "dev.madhu.action.SCAN_SCREEN_QR",
+            supportsImageShare = true,
+            attachScreenDefault = true,
+        )
+
+        val events = mutableListOf<String>()
+        lateinit var coordinator: ExternalLaunchCoordinator
+        coordinator = ExternalLaunchCoordinator(
+            prepareBeforeHide = { target ->
+                events.add("prepareBeforeHide")
+                handoff.prepareHandoffForSlot(context, target, attachScreenEnabled = true)
+            },
+            hideSelf = { events.add("collapseUi") },
+            launchTier1Or2 = { target ->
+                events.add("startAssistantActivity")
+                assertNotNull(handoff.consumeStagedHandoff(target.id)?.screenImageUri)
+                true
+            },
+            afterLaunch = { result ->
+                if (result is ExternalLaunchResult.Launched) {
+                    events.add("sessionHide")
+                    coordinator.onSystemHide()
+                    handoff.handleSystemHide(coordinator.state)
+                }
+            },
+            ownPackageName = context.packageName,
+        )
+
+        val result = coordinator.launch(slot)
+        assertTrue(result is ExternalLaunchResult.Launched)
+        assertEquals(
+            listOf("prepareBeforeHide", "collapseUi", "startAssistantActivity", "sessionHide"),
+            events,
+        )
+        assertTrue(handoff.hasVisualCapture())
+    }
+
+    @Test
     fun `AssistantProxyActivity does not fire onExternalClosedCallback prematurely on launch, only on cancel`() {
         var closedCallbackCount = 0
         AssistantProxyActivity.onExternalClosedCallback = { closedCallbackCount++ }

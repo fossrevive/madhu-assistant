@@ -24,10 +24,12 @@ sealed interface ExternalLaunchResult {
  * Coordinates external assistant/app launches from the same-screen assistant overlay.
  *
  * Guarantees:
- * 1) `hideSelf()` executes STRICTLY BEFORE `launchTarget()`.
+ * 1) `hideSelf()` executes STRICTLY BEFORE `launchTarget()` (collapsing overlay UI).
  * 2) State enters `HiddenForExternalApp(targetPkg)` and stays hidden until
- *    `onExternalClosed()` or `onSessionReshow()`.
- * 3) Tier 1 and Tier 2 launches NEVER touch or prompt Shizuku.
+ *    `onExternalClosed()` or `onSessionReshow()`, or restores previous state on failure.
+ * 3) `afterLaunch(result)` runs AFTER target launch so `VoiceInteractionSession.hide()`
+ *    can be deferred until `startAssistantActivity(intent)` returns on Android 14+.
+ * 4) Tier 1 and Tier 2 launches NEVER touch or prompt Shizuku.
  */
 class ExternalLaunchCoordinator(
     private val hideSelf: () -> Unit,
@@ -35,6 +37,7 @@ class ExternalLaunchCoordinator(
     private val shizukuBridgeProvider: () -> ShizukuAssistantBridge = { ShizukuAssistantBridge() },
     private val ownPackageName: String = BuildConfig.APPLICATION_ID,
     private val prepareBeforeHide: (AssistantSlot) -> Unit = {},
+    private val afterLaunch: (ExternalLaunchResult) -> Unit = {},
 ) {
     var state: CoordinatorState = CoordinatorState.IdleHidden
         private set
@@ -67,11 +70,12 @@ class ExternalLaunchCoordinator(
         // Snapshot/stage screenshot & text handoff BEFORE hideSelf() can trigger onHide().
         runCatching { prepareBeforeHide(slot) }
 
-        // Enter hidden state and dismiss self STRICTLY BEFORE launching any target.
+        val previousState = state
+        // Enter hidden state and collapse overlay UI STRICTLY BEFORE launching any target.
         state = CoordinatorState.HiddenForExternalApp(slot.packageName)
         hideSelf()
 
-        return when (slot.tier) {
+        val result = when (slot.tier) {
             AssistantTier.TIER1_NATIVE_ASSIST,
             AssistantTier.TIER2_EXPORTED_ACTIVITY -> {
                 if (slot.launchAction.isShizukuRequired()) {
@@ -108,5 +112,11 @@ class ExternalLaunchCoordinator(
                 }
             }
         }
+
+        if (result is ExternalLaunchResult.Failed) {
+            state = previousState
+        }
+        runCatching { afterLaunch(result) }
+        return result
     }
 }

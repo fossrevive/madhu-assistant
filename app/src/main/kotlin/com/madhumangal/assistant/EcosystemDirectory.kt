@@ -104,7 +104,8 @@ object EcosystemDirectory {
     fun resolvePreferredQrPackage(context: Context): String? {
         val qrSpec = CORE_COMPANIONS.firstOrNull { it.id == "madhu_qr" } ?: return null
         val pm = context.packageManager
-        return qrSpec.candidatePackages.firstOrNull { isPackageInstalled(pm, it) }
+        return orderedCandidatesForCaller(qrSpec.candidatePackages, context.packageName)
+            .firstOrNull { isPackageInstalled(pm, it) }
     }
 
     fun inspectCompanions(
@@ -114,7 +115,8 @@ object EcosystemDirectory {
         val pm = context.packageManager
         val pluginsByPkg = discoveredPlugins.associateBy { it.packageName }
         return CORE_COMPANIONS.map { spec ->
-            val matchedPkg = spec.candidatePackages.firstOrNull { pkg ->
+            val ordered = orderedCandidatesForCaller(spec.candidatePackages, context.packageName)
+            val matchedPkg = ordered.firstOrNull { pkg ->
                 pkg in pluginsByPkg || isPackageInstalled(pm, pkg)
             }
             val variant = matchedPkg?.let(::detectVariantLabel)
@@ -126,6 +128,32 @@ object EcosystemDirectory {
                 pluginDescriptor = matchedPkg?.let { pluginsByPkg[it] },
             )
         }
+    }
+
+    /**
+     * Matches companion channel preference to the running caller's flavor:
+     * `.dev` -> `.dev` first, `.beta` -> `.beta` first, release -> canonical order.
+     */
+    internal fun orderedCandidatesForCaller(
+        candidates: List<String>,
+        callerPackage: String,
+    ): List<String> = when {
+        callerPackage.endsWith(".dev") -> candidates.sortedBy { candidateChannelRank(it, preferDev = true) }
+        callerPackage.endsWith(".beta") -> candidates.sortedBy { candidateChannelRank(it, preferBeta = true) }
+        else -> candidates
+    }
+
+    private fun candidateChannelRank(
+        packageName: String,
+        preferDev: Boolean = false,
+        preferBeta: Boolean = false,
+    ): Int = when {
+        preferDev && packageName.endsWith(".dev") -> 0
+        preferBeta && packageName.endsWith(".beta") -> 0
+        packageName.startsWith(EcosystemPackages.LEGACY_NAMESPACE) -> 3
+        packageName.endsWith(".dev") -> 2
+        packageName.endsWith(".beta") -> 1
+        else -> if (preferDev) 2 else 1
     }
 
     fun buildLaunchIntent(context: Context, status: CompanionAppStatus): Intent? {

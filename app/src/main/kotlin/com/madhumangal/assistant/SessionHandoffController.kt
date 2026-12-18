@@ -91,6 +91,15 @@ class SessionHandoffController {
         latestScreenshot != null || latestVoicePngBytes != null || latestShizukuPngBytes != null
 
     /**
+     * Returns an existing or freshly staged in-RAM PNG pipe URI for QR scanning.
+     */
+    fun resolveOrStageQrPipeUri(context: Context): Uri? =
+        latestPipeUri
+            ?: latestVoicePngBytes?.let { QrPipeProvider.stagePngBytesAsPipeUri(context.packageName, it) }
+            ?: latestShizukuPngBytes?.let { QrPipeProvider.stagePngBytesAsPipeUri(context.packageName, it) }
+            ?: latestScreenshot?.let { QrPipeProvider.stageBitmapAsPipeUri(context.packageName, it) }
+
+    /**
      * Snapshots and stages the share URI + text for [slot] BEFORE `hideSelf()` runs.
      */
     fun prepareHandoffForSlot(

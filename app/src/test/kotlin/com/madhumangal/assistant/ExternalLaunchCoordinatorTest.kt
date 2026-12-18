@@ -180,4 +180,47 @@ class ExternalLaunchCoordinatorTest {
         assertFalse(hideCalled)
         assertFalse(targetCalled)
     }
+
+    @Test
+    fun `afterLaunch runs strictly after launchTarget and failed launch restores previous state`() {
+        val events = mutableListOf<String>()
+        var shouldSucceed = true
+        val coordinator = ExternalLaunchCoordinator(
+            hideSelf = { events.add("hideSelf") },
+            launchTier1Or2 = { slot ->
+                events.add("launch:${slot.packageName}")
+                shouldSucceed
+            },
+            afterLaunch = { result ->
+                events.add("afterLaunch:${result is ExternalLaunchResult.Launched}")
+            },
+            ownPackageName = "io.github.fossrevive.assistant",
+        )
+        val slot = AssistantSlot(
+            id = "tier1:io.github.fossrevive.qr.dev:MADHU_PLUGIN",
+            displayName = "Madhu QR Dev",
+            packageName = "io.github.fossrevive.qr.dev",
+            tier = AssistantTier.TIER1_NATIVE_ASSIST,
+            launchAction = SlotLaunchAction.MADHU_PLUGIN,
+            intentAction = "dev.madhu.action.SCAN_SCREEN_QR",
+        )
+
+        coordinator.onSessionReshow()
+        assertTrue(coordinator.launch(slot) is ExternalLaunchResult.Launched)
+        assertEquals(
+            listOf("hideSelf", "launch:io.github.fossrevive.qr.dev", "afterLaunch:true"),
+            events,
+        )
+        assertEquals(CoordinatorState.HiddenForExternalApp("io.github.fossrevive.qr.dev"), coordinator.state)
+
+        events.clear()
+        coordinator.onSessionReshow()
+        shouldSucceed = false
+        assertTrue(coordinator.launch(slot) is ExternalLaunchResult.Failed)
+        assertEquals(
+            listOf("hideSelf", "launch:io.github.fossrevive.qr.dev", "afterLaunch:false"),
+            events,
+        )
+        assertEquals(CoordinatorState.Visible, coordinator.state)
+    }
 }

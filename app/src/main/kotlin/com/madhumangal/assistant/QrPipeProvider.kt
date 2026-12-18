@@ -10,12 +10,14 @@ import android.content.ContentValues
 import android.database.Cursor
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import dev.madhu.contract.ScreenQrContract
 import java.io.ByteArrayOutputStream
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentLinkedDeque
 
 /**
  * In-RAM ContentProvider.openPipeHelper streaming PNG screenshots to madhu-qr
@@ -52,11 +54,21 @@ class QrPipeProvider : ContentProvider() {
     override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int = 0
 
     companion object {
+        private const val MAX_PENDING_FRAMES = 8
         private val pendingFrames = ConcurrentHashMap<String, ByteArray>()
+        private val pendingOrder = ConcurrentLinkedDeque<String>()
 
         fun encodeBitmapToPngBytes(bitmap: Bitmap): ByteArray? = runCatching {
-            val baos = ByteArrayOutputStream()
-            if (bitmap.compress(Bitmap.CompressFormat.PNG, 100, baos)) baos.toByteArray() else null
+            val isHardware = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                bitmap.config == Bitmap.Config.HARDWARE
+            val software = if (isHardware) bitmap.copy(Bitmap.Config.ARGB_8888, false) else bitmap
+            if (software == null) return@runCatching null
+            try {
+                val baos = ByteArrayOutputStream()
+                if (software.compress(Bitmap.CompressFormat.PNG, 100, baos)) baos.toByteArray() else null
+            } finally {
+                if (software !== bitmap) software.recycle()
+            }
         }.getOrNull()
 
         fun stageBitmapAsPipeUri(applicationId: String, bitmap: Bitmap): Uri {
@@ -67,6 +79,11 @@ class QrPipeProvider : ContentProvider() {
         fun stagePngBytesAsPipeUri(applicationId: String, pngBytes: ByteArray): Uri {
             val token = UUID.randomUUID().toString()
             pendingFrames[token] = pngBytes
+            pendingOrder.addLast(token)
+            while (pendingOrder.size > MAX_PENDING_FRAMES) {
+                val oldest = pendingOrder.pollFirst() ?: break
+                pendingFrames.remove(oldest)
+            }
             return Uri.parse(ScreenQrContract.buildPipeUri(applicationId, token))
         }
     }

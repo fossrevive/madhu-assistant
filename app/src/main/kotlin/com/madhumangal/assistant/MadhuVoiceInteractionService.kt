@@ -12,7 +12,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -46,14 +45,18 @@ class MadhuVoiceInteractionSession(context: Context) : VoiceInteractionSession(c
 
     private val coordinator = ExternalLaunchCoordinator(
         hideSelf = {
+            // Collapse UI before launch; defer VoiceInteractionSession.hide() until after
+            // startAssistantActivity() returns so Android 14+ does not throw START_ASSISTANT_HIDDEN_SESSION.
             sheetView?.rootContainer?.visibility = View.GONE
-            hide()
         },
         launchTier1Or2 = { slot -> launchTier1Or2Slot(slot) },
         shizukuBridgeProvider = { ShizukuAssistantBridge.forContext(context) },
         ownPackageName = context.packageName,
         prepareBeforeHide = { slot ->
             sessionHandoff.prepareHandoffForSlot(context, slot, attachScreenEnabled)
+        },
+        afterLaunch = { result ->
+            if (result is ExternalLaunchResult.Launched) hide()
         },
     )
 
@@ -217,32 +220,20 @@ class MadhuVoiceInteractionSession(context: Context) : VoiceInteractionSession(c
             preStaged.screenImageUri
         } else if (attachScreenEnabled) {
             ScreenShareHandoff.prepareUriForSlot(
-                context = context,
-                slot = slot,
-                bitmap = sessionHandoff.latestScreenshot,
-                shizukuPngBytes = sessionHandoff.latestShizukuPngBytes,
-                precomputedPngBytes = sessionHandoff.latestVoicePngBytes,
+                context, slot, sessionHandoff.latestScreenshot,
+                sessionHandoff.latestShizukuPngBytes, sessionHandoff.latestVoicePngBytes,
             )
         } else {
             null
         }
         val processText = preStaged?.processText ?: sessionHandoff.bestAvailableText()
         val intent = ExternalAssistantRegistry.buildLaunchIntent(
-            context = context,
-            slot = slot,
-            screenImageUri = uri,
-            processText = processText,
-            attachScreen = attachScreenEnabled,
+            context, slot, screenImageUri = uri, processText = processText, attachScreen = attachScreenEnabled,
         ) ?: return false
-        return runCatching {
-            startAssistantActivity(intent)
-            true
-        }.getOrElse {
-            runCatching {
-                context.startActivity(intent)
-                true
-            }.getOrDefault(false)
+        if (uri != null && attachScreenEnabled) {
+            runCatching { context.grantUriPermission(slot.packageName, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         }
+        return startIntentFromSession(intent)
     }
 
     private fun handleVoiceEvent(event: VoiceCaptureEvent) {
@@ -269,9 +260,7 @@ class MadhuVoiceInteractionSession(context: Context) : VoiceInteractionSession(c
                 sheetView?.setVoiceListeningState(false)
                 sheetView?.statusPillView?.text = event.message
             }
-            VoiceCaptureEvent.Idle -> {
-                sheetView?.setVoiceListeningState(false)
-            }
+            VoiceCaptureEvent.Idle -> sheetView?.setVoiceListeningState(false)
         }
     }
 
@@ -346,10 +335,28 @@ class MadhuVoiceInteractionSession(context: Context) : VoiceInteractionSession(c
     private fun openAccessibilitySettings() =
         launchIntentAndHide(ScreenReadEscalationCoordinator.buildAccessibilitySettingsIntent())
 
-    private fun launchIntentAndHide(intent: Intent) {
-        sheetView?.rootContainer?.visibility = View.GONE
-        hide()
-        runCatching { startAssistantActivity(intent) }.onFailure { runCatching { context.startActivity(intent) } }
+    private fun startIntentFromSession(intent: Intent): Boolean =
+        runCatching {
+            startAssistantActivity(intent)
+            true
+        }.getOrElse {
+            runCatching {
+                context.startActivity(intent)
+                true
+            }.getOrDefault(false)
+        }
+
+    private fun launchIntentAndHide(intent: Intent): Boolean {
+        val launched = startIntentFromSession(intent)
+        if (launched) {
+            sheetView?.rootContainer?.visibility = View.GONE
+            hide()
+        } else {
+            sheetView?.rootContainer?.visibility = View.VISIBLE
+            sheetView?.statusPillView?.text = "Unable to open target activity."
+            Toast.makeText(context, "Unable to open target activity", Toast.LENGTH_SHORT).show()
+        }
+        return launched
     }
 
     private fun triggerShizukuScreencapFallback() {
@@ -376,16 +383,14 @@ class MadhuVoiceInteractionSession(context: Context) : VoiceInteractionSession(c
     }
 
     private fun dispatchQrScan() {
+        voiceClient?.cancelListening()
         val qrPkg = EcosystemDirectory.resolvePreferredQrPackage(context)
         if (qrPkg == null) {
             sheetView?.statusPillView?.text = "Install Madhu QR to scan screen QR codes."
             Toast.makeText(context, "Madhu QR is not installed", Toast.LENGTH_SHORT).show()
             return
         }
-        val uri: Uri? = sessionHandoff.latestPipeUri
-            ?: sessionHandoff.latestVoicePngBytes?.let { QrPipeProvider.stagePngBytesAsPipeUri(context.packageName, it) }
-            ?: sessionHandoff.latestShizukuPngBytes?.let { QrPipeProvider.stagePngBytesAsPipeUri(context.packageName, it) }
-            ?: sessionHandoff.latestScreenshot?.let { QrPipeProvider.stageBitmapAsPipeUri(context.packageName, it) }
+        val uri = sessionHandoff.resolveOrStageQrPipeUri(context)
         if (uri != null) {
             runCatching { context.grantUriPermission(qrPkg, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         }
